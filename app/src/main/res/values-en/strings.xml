@@ -95,4 +95,12 @@
     <string name="about_ref_xiaomihelper">About page reference</string>
     <string name="about_copyright">© 2026 NotWayOut\nRewritten from the Art-Chen MIUI-Extra project; product names and trademarks belong to their respective owners.</string>
 
+    <string name="settings_back">Back</string>
+    <string name="settings_module_tools">Module tools</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_animation_timing">Animation duration</string>
+    <string name="settings_slider_value">%1$d %2$s</string>
+    <string name="settings_slider_range">Enter a value from %1$d to %2$d %3$s</string>
+    <string name="settings_slider_input">Value</string>
+
 </resources>

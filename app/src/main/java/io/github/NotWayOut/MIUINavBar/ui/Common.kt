@@ -3,23 +3,32 @@ package io.github.NotWayOut.MIUINavBar.ui
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,41 +41,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import io.github.NotWayOut.MIUINavBar.App
 import io.github.NotWayOut.MIUINavBar.BuildConfig
 import io.github.NotWayOut.MIUINavBar.R
 import io.github.NotWayOut.MIUINavBar.config.ACTION_CONFIG_CHANGED
 import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
 import io.github.libxposed.service.XposedService
-import top.yukonga.miuix.kmp.basic.Button
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.basic.TopAppBarState
+import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.window.WindowDialog
 import kotlin.math.roundToInt
 
 /**
@@ -96,7 +107,8 @@ fun rememberSharedPreferences(): SharedPreferences {
 }
 
 /** 配置状态：版本号在配置变化时自增，供依赖配置的界面刷新 */
-object PrefsState {    val version = mutableIntStateOf(0)
+object PrefsState {
+    val version = mutableIntStateOf(0)
 
     /** 配置发生变化（如恢复备份）后调用，通知界面刷新 */
     fun notifyChanged() {
@@ -113,39 +125,6 @@ fun notifySystemUiConfigChanged(context: Context) {
     }
 }
 
-/** 记录当前打开的弹窗，使返回键优先关闭弹窗而非返回上一页 */
-object DialogDismissRegistry {
-    private val dismissers = mutableListOf<() -> Unit>()
-    var openCount by mutableIntStateOf(0)
-        private set
-
-    val hasOpenDialog: Boolean get() = openCount > 0
-
-    fun register(dismiss: () -> Unit): () -> Unit {
-        dismissers.add(dismiss)
-        openCount = dismissers.size
-        return {
-            dismissers.remove(dismiss)
-            openCount = dismissers.size
-        }
-    }
-
-    fun dismissTop() {
-        dismissers.lastOrNull()?.invoke()
-    }
-}
-
-/** 弹窗打开期间注册返回键关闭回调 */
-@Composable
-fun RegisterDialogDismiss(show: Boolean, onDismiss: () -> Unit) {
-    if (show) {
-        DisposableEffect(show) {
-            val unregister = DialogDismissRegistry.register(onDismiss)
-            onDispose { unregister() }
-        }
-    }
-}
-
 /** 绑定布尔配置的开关行，变更即时写入 SharedPreferences */
 @Composable
 fun SwitchRow(
@@ -158,7 +137,7 @@ fun SwitchRow(
 ) {
     val prefs = rememberSharedPreferences()
     val context = LocalContext.current
-    val version = PrefsState.version.value
+    val version = PrefsState.version.intValue
     var checked by remember(prefs, key, version) {
         mutableStateOf(prefs.getBoolean(key, defaultValue))
     }
@@ -176,7 +155,7 @@ fun SwitchRow(
     )
 }
 
-/** 绑定整型配置的滑块行，标题下方显示当前值与单位，点按可精确输入 */
+/** 拖动结束时保存，点按标题可直接输入原范围内的整数。 */
 @Composable
 fun SliderRow(
     key: String,
@@ -188,58 +167,42 @@ fun SliderRow(
 ) {
     val prefs = rememberSharedPreferences()
     val context = LocalContext.current
-    val version = PrefsState.version.value
+    val version = PrefsState.version.intValue
     var value by remember(prefs, key, version) {
-        mutableIntStateOf(prefs.getInt(key, defaultValue))
+        mutableIntStateOf(prefs.getInt(key, defaultValue).coerceIn(min, max))
     }
-    var showDialog by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = true) { showDialog = true }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.body1,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "$value $unit",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { value = it.roundToInt() },
-            onValueChangeFinished = {
-                prefs.edit().putInt(key, value).apply()
-                notifySystemUiConfigChanged(context)
-            },
-            modifier = Modifier.padding(top = 4.dp),
-            valueRange = min.toFloat()..max.toFloat(),
-        )
+    var inputValue by remember(key) { mutableStateOf<Int?>(null) }
+    var showInput by remember(key) { mutableStateOf(false) }
+    fun save(newValue: Int) {
+        value = newValue
+        prefs.edit().putInt(key, newValue).apply()
+        notifySystemUiConfigChanged(context)
     }
 
-    if (showDialog) {
+    SliderPreference(
+        title = title,
+        valueText = stringResource(R.string.settings_slider_value, value, unit),
+        value = value.toFloat(),
+        valueRange = min.toFloat()..max.toFloat(),
+        onValueChange = { value = it.roundToInt() },
+        onValueChangeFinished = { save(value) },
+        onClick = {
+            inputValue = value
+            showInput = true
+        },
+    )
+    inputValue?.let { initialValue ->
         InputDialog(
+            show = showInput,
             title = title,
-            initialValue = value.toString(),
-            onDismiss = { showDialog = false },
-            onConfirm = { text ->
-                val input = text.toIntOrNull()
-                if (input != null && input in min..max) {
-                    value = input
-                    prefs.edit().putInt(key, input).apply()
-                    notifySystemUiConfigChanged(context)
-                }
-                showDialog = false
+            initialValue = initialValue,
+            bounds = min..max,
+            unit = unit,
+            onDismiss = { showInput = false },
+            onDismissFinished = { inputValue = null },
+            onConfirm = {
+                showInput = false
+                save(it)
             },
         )
     }
@@ -261,87 +224,96 @@ fun ArrowRow(
     )
 }
 
-/** 文本输入对话框 */
 @Composable
-fun InputDialog(
+private fun InputDialog(
+    show: Boolean,
     title: String,
-    initialValue: String,
+    initialValue: Int,
+    bounds: IntRange,
+    unit: String,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onDismissFinished: () -> Unit,
+    onConfirm: (Int) -> Unit,
 ) {
-    var text by remember(initialValue) { mutableStateOf(initialValue) }
-    OverlayDialog(
+    val textState = rememberTextFieldState(initialText = initialValue.toString())
+    val validValue = textState.text.toString().trim().toIntOrNull()?.takeIf { it in bounds }
+    val confirm: () -> Unit = { if (show) validValue?.let(onConfirm) }
+
+    WindowDialog(
+        show = show,
         title = title,
-        show = true,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
     ) {
-        RegisterDialogDismiss(show = true, onDismiss = onDismiss)
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                label = title,
-            )
-            Row(
+            Text(
+                text = stringResource(R.string.settings_slider_range, bounds.first, bounds.last, unit),
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = {
-                        onConfirm(text)
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    Text(text = stringResource(R.string.ok))
-                }
-            }
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+            )
+            TextField(
+                state = textState,
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.settings_slider_input),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Done,
+                    keyboardType = if (bounds.first < 0) KeyboardType.Text else KeyboardType.Number,
+                ),
+                onKeyboardAction = { confirm() },
+            )
+            DialogButtons(
+                confirmLabel = stringResource(R.string.ok),
+                confirmEnabled = show && validValue != null,
+                onDismiss = onDismiss,
+                onConfirm = confirm,
+            )
         }
     }
 }
 
-/** 确认对话框 */
 @Composable
 fun ConfirmDialog(
+    show: Boolean,
     title: String,
     summary: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    OverlayDialog(
-        title = title,
-        summary = summary,
-        show = true,
-        onDismissRequest = onDismiss,
-    ) {
-        RegisterDialogDismiss(show = true, onDismiss = onDismiss)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = stringResource(R.string.cancel))
-            }
-            Button(
-                onClick = onConfirm,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        }
+    WindowDialog(show = show, title = title, summary = summary, onDismissRequest = onDismiss) {
+        DialogButtons(
+            confirmLabel = stringResource(R.string.confirm),
+            onDismiss = onDismiss,
+            onConfirm = onConfirm,
+        )
+    }
+}
+
+@Composable
+private fun DialogButtons(
+    confirmLabel: String,
+    confirmEnabled: Boolean = true,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(
+            text = stringResource(R.string.cancel),
+            onClick = onDismiss,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            text = confirmLabel,
+            onClick = onConfirm,
+            modifier = Modifier.weight(1f),
+            enabled = confirmEnabled,
+            colors = ButtonDefaults.textButtonColorsPrimary(),
+        )
     }
 }
 
@@ -355,7 +327,7 @@ private enum class FrameworkStatus { Ok, Unsupported, Inactive, NoRoot }
 
 private data class StatusColors(val background: Color, val accent: Color)
 
-/* * 主页顶部框架状态卡片：展示模块激活状态、框架 API 版本与 Root 权限  */
+/** 主页顶部框架状态卡片。 */
 @Composable
 fun FrameworkStatusCard() {
     val service = App.serviceState.value
@@ -380,81 +352,60 @@ fun FrameworkStatusCard() {
         else -> FrameworkStatus.Ok
     }
     val colors = statusColors(status)
-
+    val title = stringResource(
+        when (status) {
+            FrameworkStatus.Ok -> R.string.framework_ok
+            FrameworkStatus.Unsupported -> R.string.framework_unsupported
+            FrameworkStatus.Inactive -> R.string.framework_inactive
+            FrameworkStatus.NoRoot -> R.string.framework_no_root
+        },
+    )
+    val summary = when (status) {
+        FrameworkStatus.Ok -> stringResource(
+            R.string.framework_ok_tips, frameworkName, apiVersion ?: REQUIRED_API,
+        )
+        FrameworkStatus.Unsupported -> stringResource(R.string.framework_unsupported_tips, REQUIRED_API)
+        FrameworkStatus.Inactive -> stringResource(R.string.framework_inactive_tips)
+        FrameworkStatus.NoRoot -> stringResource(R.string.framework_no_root_tips)
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors(
-            color = colors.background,
-            contentColor = MiuixTheme.colorScheme.onSurface,
-        ),
+        colors = CardDefaults.defaultColors(color = colors.background),
         onClick = { refreshTick++ },
         showIndication = true,
-        pressFeedbackType = PressFeedbackType.Tilt,
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .offset(50.dp, 38.dp),
-                contentAlignment = Alignment.BottomEnd,
+                modifier = Modifier.size(44.dp).background(colors.accent.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = when (status) {
-                        FrameworkStatus.Ok -> ImageVector.vectorResource(
-                            R.drawable.ic_check_circle_outline
-                        )
-
-                        FrameworkStatus.NoRoot -> MiuixIcons.Lock
-                        FrameworkStatus.Inactive -> ImageVector.vectorResource(
-                            R.drawable.ic_error_outline
-                        )
-
-                        else -> MiuixIcons.Close
-                    },
+                    imageVector = ImageVector.vectorResource(
+                        when (status) {
+                            FrameworkStatus.Ok -> R.drawable.ic_check_circle_outline
+                            FrameworkStatus.NoRoot -> R.drawable.ic_status_lock
+                            else -> R.drawable.ic_error_outline
+                        },
+                    ),
                     contentDescription = null,
-                    modifier = Modifier.size(170.dp),
                     tint = colors.accent,
+                    modifier = Modifier.size(26.dp),
                 )
             }
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = stringResource(
-                        when (status) {
-                            FrameworkStatus.Ok -> R.string.framework_ok
-                            FrameworkStatus.Unsupported -> R.string.framework_unsupported
-                            FrameworkStatus.Inactive -> R.string.framework_inactive
-                            FrameworkStatus.NoRoot -> R.string.framework_no_root
-                        }
-                    ),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(2.dp))
+                Text(title, style = MiuixTheme.textStyles.title4)
+                Text(summary, style = MiuixTheme.textStyles.body2)
                 Text(
                     text = stringResource(R.string.module_version, BuildConfig.VERSION_NAME),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                )
-                Spacer(Modifier.height(36.dp))
-                Text(
-                    text = when (status) {
-                        FrameworkStatus.Ok -> stringResource(
-                            R.string.framework_ok_tips, frameworkName, apiVersion ?: REQUIRED_API,
-                        )
-                        FrameworkStatus.Unsupported -> stringResource(
-                            R.string.framework_unsupported_tips, REQUIRED_API,
-                        )
-                        FrameworkStatus.Inactive -> stringResource(R.string.framework_inactive_tips)
-                        FrameworkStatus.NoRoot -> stringResource(R.string.framework_no_root_tips)
-                    },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
         }
@@ -471,91 +422,89 @@ private fun checkRoot(): Boolean = runCatching {
 
 @Composable
 private fun statusColors(status: FrameworkStatus): StatusColors {
-    val isDark = MiuixTheme.colorScheme.background.luminanceIsDark()
+    val isDark = isSystemInDarkTheme()
     return when (status) {
         FrameworkStatus.Ok -> StatusColors(
             background = if (isDark) Color(0xFF1A3825) else Color(0xFFDFFAE4),
-            accent = Color(0xFF36D167),
+            accent = if (isDark) Color(0xFF6DDA98) else Color(0xFF176D39),
         )
 
         FrameworkStatus.NoRoot -> StatusColors(
             background = if (isDark) Color(0xFF3A2F14) else Color(0xFFFFF6DE),
-            accent = Color(0xFFFFB300),
+            accent = if (isDark) Color(0xFFFFC45D) else Color(0xFF895800),
         )
 
         else -> StatusColors(
             background = if (isDark) Color(0xFF381A1A) else Color(0xFFFAEEEE),
-            accent = Color(0xFFF72727),
+            accent = if (isDark) Color(0xFFFF8B8A) else Color(0xFFAF2727),
         )
     }
 }
 
-private fun Color.luminanceIsDark(): Boolean = (red * 0.299f + green * 0.587f + blue * 0.114f) < 0.5f
+@Composable
+fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SmallTitle(text = title)
+        Card(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
 
-/**
- * 通用页面骨架：顶部标题栏 + 可滚动内容。
- *
- * [showModuleName] 为 true 时左上角显示放大的模块名（HyperEars / InstallerX 风格，
- * 大小参考 Fuck Home），否则显示带返回键的页面标题。
- *
- * [overlay] 用于放置 OverlayDialog 等弹窗组件——miuix 的弹窗依赖 Scaffold 的 popupHost，
- * 必须声明在 Scaffold 内部（即本槽位中）才能正常弹出。
- */
+@Composable
+fun SettingsDivider() {
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+/** 统一使用 miuix 的可折叠标题栏，并在大屏居中限制内容宽度。 */
 @Composable
 fun SettingsScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
-    showModuleName: Boolean = false,
-    overlay: @Composable () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
+    topAppBarState: TopAppBarState = rememberTopAppBarState(),
+    bottomBarContent: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
+    val scrollBehavior = MiuixScrollBehavior(state = topAppBarState)
+    val direction = LocalLayoutDirection.current
+    val background = MiuixTheme.colorScheme.background
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = background,
         topBar = {
-            if (showModuleName) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MiuixTheme.textStyles.title1.copy(fontSize = 30.sp),
-                    )
-                }
-            } else {
-                SmallTopAppBar(
-                    title = title,
-                    navigationIcon = {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    imageVector = MiuixIcons.Back,
-                                    contentDescription = stringResource(R.string.cancel),
-                                )
-                            }
+            TopAppBar(
+                title = title,
+                color = background,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.ic_settings_back),
+                                contentDescription = stringResource(R.string.settings_back),
+                            )
                         }
-                    },
-                )
-            }
+                    }
+                },
+                bottomContent = bottomBarContent,
+            )
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxSize().consumeWindowInsets(padding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding(),
+                state = listState,
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
+                    start = padding.calculateStartPadding(direction) + 16.dp,
+                    end = padding.calculateEndPadding(direction) + 16.dp,
                     top = padding.calculateTopPadding() + 8.dp,
-                    bottom = 24.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
-            overlay()
+                content = content,
+            )
         }
     }
 }

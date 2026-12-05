@@ -20,7 +20,10 @@ val keyPasswordValue: String? =
 
 android {
     namespace = "io.github.NotWayOut.MIUINavBar"
-    compileSdk = 37
+    compileSdk {
+        // miuix 0.9.5 Android AARs require API 37.2 at build time.
+        version = release(37) { minorApiLevel = 2 }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
@@ -108,6 +111,4 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
-    implementation(libs.navigationevent.compose)
 }

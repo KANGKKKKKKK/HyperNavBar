@@ -95,4 +95,12 @@
     <string name="about_ref_xiaomihelper">关于页参考</string>
     <string name="about_copyright">© 2026 NotWayOut\n基于 Art-Chen 的 MIUI-Extra 改写；产品名称与商标归各自权利人所有。</string>
 
+    <string name="settings_back">返回</string>
+    <string name="settings_module_tools">模块管理</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_animation_timing">动画时长</string>
+    <string name="settings_slider_value">%1$d %2$s</string>
+    <string name="settings_slider_range">可输入 %1$d 至 %2$d %3$s</string>
+    <string name="settings_slider_input">数值</string>
+
 </resources>
