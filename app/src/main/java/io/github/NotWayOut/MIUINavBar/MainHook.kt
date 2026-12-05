@@ -13,7 +13,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 class MainHook : XposedModule() {
 
     companion object {
-        const val TAG = "MIUIExtra"
+        const val TAG = "HyperNavBar"
         private const val SYSTEM_UI = "com.android.systemui"
     }
 

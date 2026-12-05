@@ -6,51 +6,71 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.NotWayOut.MIUINavBar.R
+import io.github.NotWayOut.MIUINavBar.config.HomeHandleSettings
+import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
 import io.github.NotWayOut.MIUINavBar.config.KEY_HIDE_LAUNCHER_ICON
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT
+import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_DISABLE_MOVE_EVENT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_NO_SPACE
 import io.github.NotWayOut.MIUINavBar.utils.BackupUtils
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 
-/** 小白条与手势栏主设置页。 */
+/** The day-to-day gesture settings; backup and restart live in a separate page. */
 @Composable
-fun HomeHandleScreen(
-    onNavigateToCustomAnim: () -> Unit,
-    onNavigateToAbout: () -> Unit,
-    onHideIconChange: (Boolean) -> Unit,
-    onRestartSystemUi: () -> Unit,
-    onCreateBackupDocument: (String) -> Unit,
-    onPickDocument: () -> Unit,
-) {
+fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -> Unit) {
     val prefs = rememberSharedPreferences()
     val version = PrefsState.version.intValue
-    var masterEnabled by remember(prefs, version) {
-        mutableStateOf(prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false))
-    }
-    var showRestartDialog by remember { mutableStateOf(false) }
+    val masterEnabled = remember(prefs, version) { prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false) }
+    val followsFinger = remember(prefs, version) { !prefs.getBoolean(KEY_HOME_HANDLE_DISABLE_MOVE_EVENT, false) }
+    val preview = remember(prefs, version) { HomeHandleSettings.from(prefs, HomeHandleState.NORMAL) }
 
-    SettingsScaffold(title = stringResource(R.string.app_name)) {
-        item(key = "framework") { FrameworkStatusCard() }
-        item(key = "home_handle") {
-            SettingsGroup(stringResource(R.string.home_handle_header)) {
+    SettingsScaffold(
+        title = stringResource(R.string.app_name),
+        actions = {
+            IconButton(onClick = onNavigateToTools) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_settings_tools),
+                    contentDescription = stringResource(R.string.settings_module_tools),
+                )
+            }
+        },
+    ) {
+        item(key = "preview") { GesturePreview(preview, canDrag = masterEnabled && followsFinger, home = true) }
+        item(key = "motion") {
+            SettingsGroup(stringResource(R.string.settings_motion)) {
                 SwitchRow(
                     key = KEY_HOME_HANDLE_ANIM,
                     title = stringResource(R.string.chen_home_handle_anim_title),
-                    onCheckedChange = { masterEnabled = it },
                 )
                 SettingsDivider()
+                SwitchRow(
+                    key = KEY_HOME_HANDLE_DISABLE_MOVE_EVENT,
+                    title = stringResource(R.string.settings_follow_title),
+                    summary = stringResource(R.string.settings_follow_summary),
+                    enabled = masterEnabled,
+                    inverted = true,
+                )
+                SettingsDivider()
+                ArrowRow(
+                    title = stringResource(R.string.home_handle_anim_custom_title),
+                    summary = stringResource(R.string.settings_profiles_summary),
+                    enabled = masterEnabled,
+                    onClick = onNavigateToCustomAnim,
+                )
+            }
+        }
+        item(key = "appearance") {
+            SettingsGroup(stringResource(R.string.settings_appearance)) {
                 SwitchRow(
                     key = KEY_HOME_HANDLE_NO_SPACE,
                     title = stringResource(R.string.chen_home_handle_no_space_title),
                     summary = stringResource(R.string.chen_home_handle_no_space_summary),
                     enabled = masterEnabled,
-                )
-                SettingsDivider()
-                ArrowRow(
-                    title = stringResource(R.string.home_handle_anim_custom_title),
-                    enabled = masterEnabled,
-                    onClick = onNavigateToCustomAnim,
                 )
                 SettingsDivider()
                 SwitchRow(
@@ -61,12 +81,21 @@ fun HomeHandleScreen(
                 )
             }
         }
-        item(key = "tools") {
-            SettingsGroup(stringResource(R.string.settings_module_tools)) {
+        item(key = "framework") { FrameworkStatusCard() }
+    }
+}
+
+@Composable
+fun ModuleToolsScreen(actions: SettingsActions, onBack: () -> Unit, onAbout: () -> Unit) {
+    var showRestartDialog by remember { mutableStateOf(false) }
+
+    SettingsScaffold(title = stringResource(R.string.settings_module_tools), onBack = onBack) {
+        item(key = "runtime") {
+            SettingsGroup(stringResource(R.string.settings_runtime)) {
                 SwitchRow(
                     key = KEY_HIDE_LAUNCHER_ICON,
                     title = stringResource(R.string.hide_launcher_icon),
-                    onCheckedChange = onHideIconChange,
+                    onCheckedChange = actions.onHideIconChange,
                 )
                 SettingsDivider()
                 ArrowRow(
@@ -74,15 +103,21 @@ fun HomeHandleScreen(
                     summary = stringResource(R.string.need_restart_systemui),
                     onClick = { showRestartDialog = true },
                 )
-                SettingsDivider()
+            }
+        }
+        item(key = "backup") {
+            SettingsGroup(stringResource(R.string.settings_config)) {
                 ArrowRow(
                     title = stringResource(R.string.backup),
-                    onClick = { onCreateBackupDocument(BackupUtils.backupFileName()) },
+                    onClick = { actions.onCreateBackupDocument(BackupUtils.backupFileName()) },
                 )
                 SettingsDivider()
-                ArrowRow(title = stringResource(R.string.restore), onClick = onPickDocument)
-                SettingsDivider()
-                ArrowRow(title = stringResource(R.string.about_title), onClick = onNavigateToAbout)
+                ArrowRow(title = stringResource(R.string.restore), onClick = actions.onPickDocument)
+            }
+        }
+        item(key = "about") {
+            SettingsGroup(stringResource(R.string.app_name)) {
+                ArrowRow(title = stringResource(R.string.about_title), onClick = onAbout)
             }
         }
     }
@@ -93,7 +128,7 @@ fun HomeHandleScreen(
         onDismiss = { showRestartDialog = false },
         onConfirm = {
             showRestartDialog = false
-            onRestartSystemUi()
+            actions.onRestartSystemUi()
         },
     )
 }

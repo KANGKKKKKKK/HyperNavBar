@@ -5,19 +5,18 @@
     <string name="xposed_desc">Animation and immersive support for the HyperOS/MIUI home handle and gesture bar</string>
 
     <!-- Page titles -->
-    <string name="home_handle_header">Home Handle and Gesture Bar</string>
-    <string name="home_handle_anim_custom_title">Custom Home Handle State</string>
+    <string name="home_handle_anim_custom_title">Profiles and animation</string>
 
     <!-- Master switch -->
-    <string name="chen_home_handle_anim_title">Master switch</string>
+    <string name="chen_home_handle_anim_title">Enable handle enhancements</string>
 
     <!-- Immersive gesture bar -->
     <string name="chen_home_handle_no_space_title">Immersive Gesture Bar</string>
-    <string name="chen_home_handle_no_space_summary">The gesture bar will no longer take up space (may introduce layout errors, use with caution)</string>
+    <string name="chen_home_handle_no_space_summary">Removes the gesture bar inset; some apps may lay out incorrectly</string>
 
     <!-- Blur material -->
-    <string name="chen_home_handle_blur_effect_title">Apply blur material on the home handle</string>
-    <string name="chen_home_handle_blur_effect_summary">Advanced material required</string>
+    <string name="chen_home_handle_blur_effect_title">Blurred handle material</string>
+    <string name="chen_home_handle_blur_effect_summary">Requires system support for advanced materials and that setting enabled</string>
 
     <!-- Custom animation -->
     <string name="normal_state_title">Normal</string>
@@ -39,7 +38,7 @@
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
     <string name="input_value_invalid">Input value invalid!</string>
-    <string name="need_restart_systemui">Restart SystemUI for changes other than animation parameters</string>
+    <string name="need_restart_systemui">Use after enabling the module or changing immersive mode</string>
     <string name="restart_systemui">Restart SystemUI</string>
     <string name="restart_systemui_confirm">Restart SystemUI now?</string>
     <string name="hide_launcher_icon">Hide launcher icon</string>
@@ -54,8 +53,8 @@
     <string name="restore_invalid_file">Please select a .json config file!</string>
 
     <!-- Framework status -->
-    <string name="framework_ok">Module activated</string>
-    <string name="framework_ok_tips">Activated via %1$s API %2$d</string>
+    <string name="framework_ok">Framework service connected</string>
+    <string name="framework_ok_tips">%1$s · API %2$d</string>
     <string name="framework_inactive">Module not activated</string>
     <string name="framework_inactive_tips">Activate this module in your Xposed manager and check the SystemUI scope</string>
     <string name="framework_unsupported">Framework version too low</string>
@@ -67,22 +66,13 @@
 
 
     <!-- About -->
-    <string name="about_title">About module</string>
-    <string name="about_description">An MIUI / HyperOS home handle (gesture bar) enhancement module built on libxposed API 102, compatible with API 101.</string>
-    <string name="about_use_miuix">Built with miuix</string>
-    <string name="about_use_miuix_summary">Compose Multiplatform style UI component library</string>
-    <string name="about_use_libxposed">Built on libxposed API 102</string>
-    <string name="about_use_libxposed_summary">Native hook API without XposedHelpers wrappers</string>
-    <string name="about_use_upstream">Based on MIUI-Extra</string>
-    <string name="about_use_upstream_summary">Original home handle implementation</string>
+    <string name="about_title">About HyperNavBar</string>
+    <string name="about_description">A gesture handle module focused on MIUI / HyperOS. Built on libxposed API 102 and supports API 101 or later.</string>
     <string name="about_section_developers">Developers</string>
-    <string name="about_dev_self_summary">Rewritten using the libxposed api 101</string>
-    <string name="about_dev_original_summary">Author of the original project</string>
+    <string name="about_dev_original_summary">Original MIUI Extra author and creator of its handle animations and drag effect</string>
     <string name="about_section_others">Other</string>
     <string name="about_source">Source code</string>
     <string name="about_source_detail">GitHub repository</string>
-    <string name="about_issues">Issue tracker</string>
-    <string name="about_issues_detail">Report issues or suggest features</string>
     <string name="about_donate">Donate</string>
     <string name="about_donate_detail">Buy the original author a coffee</string>
     <string name="about_license">License</string>
@@ -93,7 +83,22 @@
     <string name="about_ref_miuix">Compose Multiplatform style UI component library</string>
     <string name="about_ref_yukihook">Hook framework of the original project, migration reference</string>
     <string name="about_ref_xiaomihelper">About page reference</string>
-    <string name="about_copyright">© 2026 NotWayOut\nRewritten from the Art-Chen MIUI-Extra project; product names and trademarks belong to their respective owners.</string>
+    <string name="about_copyright">Based on MIUINavBar by NotWayOut and MIUI Extra by Art-Chen. Upstream credits and licenses are preserved.</string>
+
+    <string name="preview_title">Handle preview</string>
+    <string name="preview_drag_hint">Drag left or right below. The handle returns when you let go.</string>
+    <string name="preview_enable_hint">Enable handle enhancements and horizontal follow to try dragging here.</string>
+    <string name="preview_style_hint">Preview the size, transparency and offset for this profile.</string>
+    <string name="settings_motion">Gesture animations</string>
+    <string name="settings_follow_title">Horizontal follow</string>
+    <string name="settings_follow_summary">The handle follows swipes that start on the gesture bar and returns on release.</string>
+    <string name="settings_profiles_summary">Set up the default, pressed and home screen profiles separately</string>
+    <string name="settings_runtime">Runtime settings</string>
+    <string name="settings_config">Configuration</string>
+    <string name="about_dev_maintainer_summary">HyperNavBar maintainer · %1$s</string>
+    <string name="about_dev_fork_summary">MIUINavBar author; extracted the handle features and ported them to libxposed and miuix</string>
+    <string name="about_releases">Releases</string>
+    <string name="about_releases_detail">View published versions on GitHub</string>
 
     <string name="settings_back">Back</string>
     <string name="settings_module_tools">Module tools</string>

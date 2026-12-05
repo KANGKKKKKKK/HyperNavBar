@@ -11,7 +11,6 @@ import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
-import java.io.FileOutputStream
 import java.io.InputStreamReader
 
 /**
@@ -22,12 +21,15 @@ import java.io.InputStreamReader
  */
 object BackupUtils {
 
-    /** 迁移功能涉及的全部配置键 */
-    val backupKeys: Set<String> = buildSet {
-        add(io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM)
-        add(io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_NO_SPACE)
-        add(io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT)
-        add(io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME)
+    private val booleanKeys = setOf(
+        io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM,
+        io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_DISABLE_MOVE_EVENT,
+        io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_NO_SPACE,
+        io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT,
+        io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME,
+    )
+
+    private val integerKeys = buildSet {
         for (state in HomeHandleState.entries) {
             add("home_handle_setting_transdegree_${state.suffix}")
             add("home_handle_setting_scalex_${state.suffix}")
@@ -63,21 +65,14 @@ object BackupUtils {
     fun handleCreateDocument(context: Context, prefs: SharedPreferences, uri: Uri): Boolean {
         return runCatching {
             val content = JSONObject()
-            for (key in backupKeys) {
-                if (!prefs.contains(key)) continue
-                when (val value = prefs.all[key]) {
-                    is Boolean -> content.put(key, value)
-                    is Int -> content.put(key, value)
-                    is Long -> content.put(key, value)
-                    is Float -> content.put(key, value)
-                    is String -> content.put(key, value)
-                    is Set<*> -> content.put(key, JSONArray(value.toList()))
+            for ((key, value) in prefs.all) {
+                if (key in booleanKeys && value is Boolean || key in integerKeys && value is Int) {
+                    content.put(key, value)
                 }
             }
             val rootArray = JSONArray().put(JSONObject().put("name", PREFS_GROUP).put("content", content))
-            context.contentResolver.openFileDescriptor(uri, "w")?.use { pfd ->
-                FileOutputStream(pfd.fileDescriptor).use { it.write(rootArray.toString().toByteArray()) }
-            }
+            val output = checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
+            output.use { it.write(rootArray.toString().toByteArray(Charsets.UTF_8)) }
             Toast.makeText(context, R.string.backup_success, Toast.LENGTH_SHORT).show()
             true
         }.getOrElse {
@@ -117,25 +112,17 @@ object BackupUtils {
                 val keys = content.keys()
                 while (keys.hasNext()) {
                     val key = keys.next()
-                    if (key !in backupKeys) continue
-                    when (val value = content.get(key)) {
-                        is Boolean -> editor.putBoolean(key, value)
-                        is Int -> editor.putInt(key, value)
-                        is Long -> editor.putLong(key, value)
-                        is Double -> editor.putFloat(key, value.toFloat())
-                        is Float -> editor.putFloat(key, value)
-                        is String -> editor.putString(key, value)
-                        is JSONArray -> {
-                            val set = mutableSetOf<String>()
-                            for (j in 0 until value.length()) set.add(value.getString(j))
-                            editor.putStringSet(key, set)
-                        }
+                    val value = content.get(key)
+                    when {
+                        key in booleanKeys && value is Boolean -> editor.putBoolean(key, value)
+                        key in integerKeys && value is Int -> editor.putInt(key, value)
+                        else -> continue
                     }
                     restored++
                 }
             }
+            check(restored > 0) { "no recognizable key found" }
             editor.apply()
-            if (restored == 0) throw IllegalStateException("no recognizable key found")
             Toast.makeText(context, R.string.restore_success, Toast.LENGTH_SHORT).show()
             true
         }.getOrElse {

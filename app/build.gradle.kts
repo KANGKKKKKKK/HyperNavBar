@@ -33,9 +33,9 @@ android {
         // 版本号默认值，可通过 -PversionCode=xxx / -PversionName=xxx 或同名环境变量覆盖
         // versionCode 为内部版本号（整数），versionName 为外部展示版本号（字符串）
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull()
-            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
         versionName = (project.findProperty("versionName") as String?)
-            ?: System.getenv("VERSION_NAME") ?: "0.1.0"
+            ?: System.getenv("VERSION_NAME") ?: "0.2.0"
         val buildTime = System.currentTimeMillis()
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }
@@ -111,4 +111,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
+    testImplementation(libs.junit)
 }

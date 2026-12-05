@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -30,6 +31,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -51,7 +53,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.NotWayOut.MIUINavBar.App
-import io.github.NotWayOut.MIUINavBar.BuildConfig
 import io.github.NotWayOut.MIUINavBar.R
 import io.github.NotWayOut.MIUINavBar.config.ACTION_CONFIG_CHANGED
 import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
@@ -64,15 +65,12 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.TopAppBarState
-import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -88,8 +86,12 @@ import kotlin.math.roundToInt
  *
  * 同时监听配置变化并自增 [PrefsState] 版本号，使恢复备份等外部写入后界面自动刷新。
  */
+private val LocalSettingsPrefs = staticCompositionLocalOf<SharedPreferences> {
+    error("Settings preferences were not provided")
+}
+
 @Composable
-fun rememberSharedPreferences(): SharedPreferences {
+fun ProvideSettingsPreferences(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val service = App.serviceState.value
     val prefs = remember(context, service) {
@@ -103,8 +105,11 @@ fun rememberSharedPreferences(): SharedPreferences {
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    return prefs
+    CompositionLocalProvider(LocalSettingsPrefs provides prefs, content = content)
 }
+
+@Composable
+fun rememberSharedPreferences(): SharedPreferences = LocalSettingsPrefs.current
 
 /** 配置状态：版本号在配置变化时自增，供依赖配置的界面刷新 */
 object PrefsState {
@@ -133,21 +138,22 @@ fun SwitchRow(
     summary: String? = null,
     enabled: Boolean = true,
     defaultValue: Boolean = false,
+    inverted: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit)? = null,
 ) {
     val prefs = rememberSharedPreferences()
     val context = LocalContext.current
     val version = PrefsState.version.intValue
-    var checked by remember(prefs, key, version) {
-        mutableStateOf(prefs.getBoolean(key, defaultValue))
+    val checked = remember(prefs, key, version, inverted) {
+        prefs.getBoolean(key, defaultValue) xor inverted
     }
     SwitchPreference(
         title = title,
         summary = summary,
         checked = checked,
         onCheckedChange = {
-            checked = it
-            prefs.edit().putBoolean(key, it).apply()
+            prefs.edit().putBoolean(key, it xor inverted).apply()
+            PrefsState.notifyChanged()
             notifySystemUiConfigChanged(context)
             onCheckedChange?.invoke(it)
         },
@@ -176,6 +182,7 @@ fun SliderRow(
     fun save(newValue: Int) {
         value = newValue
         prefs.edit().putInt(key, newValue).apply()
+        PrefsState.notifyChanged()
         notifySystemUiConfigChanged(context)
     }
 
@@ -327,7 +334,7 @@ private enum class FrameworkStatus { Ok, Unsupported, Inactive, NoRoot }
 
 private data class StatusColors(val background: Color, val accent: Color)
 
-/** 主页顶部框架状态卡片。 */
+/** Framework connection status; a connected app does not by itself prove SystemUI was restarted. */
 @Composable
 fun FrameworkStatusCard() {
     val service = App.serviceState.value
@@ -375,12 +382,12 @@ fun FrameworkStatusCard() {
         showIndication = true,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(44.dp).background(colors.accent.copy(alpha = 0.14f), CircleShape),
+                modifier = Modifier.size(36.dp).background(colors.accent.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -393,20 +400,15 @@ fun FrameworkStatusCard() {
                     ),
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(title, style = MiuixTheme.textStyles.title4)
-                Text(summary, style = MiuixTheme.textStyles.body2)
-                Text(
-                    text = stringResource(R.string.module_version, BuildConfig.VERSION_NAME),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
+                Text(title, style = MiuixTheme.textStyles.body2, color = colors.accent)
+                Text(summary, style = MiuixTheme.textStyles.footnote1)
             }
         }
     }
@@ -454,27 +456,25 @@ fun SettingsDivider() {
     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 }
 
-/** 统一使用 miuix 的可折叠标题栏，并在大屏居中限制内容宽度。 */
+/** Compact miuix app bar, with a readable maximum content width on tablets. */
 @Composable
 fun SettingsScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
-    topAppBarState: TopAppBarState = rememberTopAppBarState(),
-    bottomBarContent: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    headerContent: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
-    val scrollBehavior = MiuixScrollBehavior(state = topAppBarState)
     val direction = LocalLayoutDirection.current
     val background = MiuixTheme.colorScheme.background
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = background,
         topBar = {
-            TopAppBar(
+            SmallTopAppBar(
                 title = title,
                 color = background,
-                scrollBehavior = scrollBehavior,
+                actions = actions,
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -485,7 +485,7 @@ fun SettingsScaffold(
                         }
                     }
                 },
-                bottomContent = bottomBarContent,
+                bottomContent = headerContent,
             )
         },
     ) { padding ->

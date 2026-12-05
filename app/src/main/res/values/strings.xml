@@ -5,19 +5,18 @@
     <string name="xposed_desc">为 HyperOS/MIUI 的小白条与手势栏提供动画与沉浸式支持</string>
 
     <!-- 页面标题 -->
-    <string name="home_handle_header">小白条与手势栏</string>
-    <string name="home_handle_anim_custom_title">自定义小白条状态</string>
+    <string name="home_handle_anim_custom_title">状态与动画</string>
 
     <!-- 主开关 -->
-    <string name="chen_home_handle_anim_title">总开关</string>
+    <string name="chen_home_handle_anim_title">启用小白条增强</string>
 
     <!-- 沉浸式手势栏 -->
     <string name="chen_home_handle_no_space_title">沉浸式手势栏</string>
-    <string name="chen_home_handle_no_space_summary">手势栏将不再占位(可能引入布局错误，慎用)</string>
+    <string name="chen_home_handle_no_space_summary">不为手势栏预留空间，可能影响部分应用布局</string>
 
     <!-- 模糊材质 -->
-    <string name="chen_home_handle_blur_effect_title">在小白条上应用模糊材质</string>
-    <string name="chen_home_handle_blur_effect_summary">需要开启高级材质</string>
+    <string name="chen_home_handle_blur_effect_title">小白条模糊材质</string>
+    <string name="chen_home_handle_blur_effect_summary">仅在系统支持并开启高级材质时有效</string>
 
     <!-- 自定义动画 -->
     <string name="normal_state_title">默认时</string>
@@ -39,7 +38,7 @@
     <string name="confirm">确认</string>
     <string name="cancel">取消</string>
     <string name="input_value_invalid">输入数值无效!</string>
-    <string name="need_restart_systemui">除动画参数外，均需重启系统界面</string>
+    <string name="need_restart_systemui">启用模块或切换沉浸模式后使用</string>
     <string name="restart_systemui">重启系统界面</string>
     <string name="restart_systemui_confirm">确定要重启系统界面吗？</string>
     <string name="hide_launcher_icon">隐藏桌面图标</string>
@@ -54,8 +53,8 @@
     <string name="restore_invalid_file">请选择 .json 后缀的配置文件!</string>
 
     <!-- 框架状态 -->
-    <string name="framework_ok">模块已激活</string>
-    <string name="framework_ok_tips">通过 %1$s API %2$d 激活</string>
+    <string name="framework_ok">框架服务已连接</string>
+    <string name="framework_ok_tips">%1$s · API %2$d</string>
     <string name="framework_inactive">模块未激活</string>
     <string name="framework_inactive_tips">请在 Xposed 管理器中激活本模块，并勾选系统界面作用域</string>
     <string name="framework_unsupported">框架版本过低</string>
@@ -67,22 +66,13 @@
 
 
     <!-- 关于 -->
-    <string name="about_title">关于模块</string>
-    <string name="about_description">基于 libxposed API 102 的 MIUI / HyperOS 小白条（手势栏）增强模块，兼容 API 101。</string>
-    <string name="about_use_miuix">此应用基于 miuix</string>
-    <string name="about_use_miuix_summary">Compose Multiplatform 风格 UI 组件库</string>
-    <string name="about_use_libxposed">此应用基于 libxposed API 102</string>
-    <string name="about_use_libxposed_summary">原生 Hook 写法，无 XposedHelpers 封装</string>
-    <string name="about_use_upstream">此模块基于 MIUI-Extra</string>
-    <string name="about_use_upstream_summary">小白条功能的原始实现</string>
+    <string name="about_title">关于 HyperNavBar</string>
+    <string name="about_description">只做小白条。面向 MIUI / HyperOS 的手势栏增强模块，基于 libxposed API 102，最低支持 API 101。</string>
     <string name="about_section_developers">开发者</string>
-    <string name="about_dev_self_summary">提取原项目功能使用libxposed api 101重写</string>
-    <string name="about_dev_original_summary">原项目作者</string>
+    <string name="about_dev_original_summary">MIUI Extra 原作者，小白条动画与跟手效果的原始实现</string>
     <string name="about_section_others">其它</string>
     <string name="about_source">源代码</string>
     <string name="about_source_detail">GitHub 仓库</string>
-    <string name="about_issues">问题反馈</string>
-    <string name="about_issues_detail">提交问题或功能建议</string>
     <string name="about_donate">捐赠</string>
     <string name="about_donate_detail">请原作者喝杯咖啡</string>
     <string name="about_license">开源许可</string>
@@ -93,7 +83,22 @@
     <string name="about_ref_miuix">Compose Multiplatform 风格 UI 组件库</string>
     <string name="about_ref_yukihook">原项目 Hook 框架，迁移逻辑参考</string>
     <string name="about_ref_xiaomihelper">关于页参考</string>
-    <string name="about_copyright">© 2026 NotWayOut\n基于 Art-Chen 的 MIUI-Extra 改写；产品名称与商标归各自权利人所有。</string>
+    <string name="about_copyright">基于 NotWayOut 的 MIUINavBar 和 Art-Chen 的 MIUI Extra，保留上游署名与许可证。</string>
+
+    <string name="preview_title">小白条预览</string>
+    <string name="preview_drag_hint">在下方左右拖动，松手后小白条会回到原位。</string>
+    <string name="preview_enable_hint">开启小白条增强和横向跟手后，可以在这里试滑。</string>
+    <string name="preview_style_hint">预览此状态的大小、透明度和偏移。</string>
+    <string name="settings_motion">手势动画</string>
+    <string name="settings_follow_title">横向跟手</string>
+    <string name="settings_follow_summary">从手势栏开始左右滑动时，小白条随手指移动，松手回位。</string>
+    <string name="settings_profiles_summary">分别调整默认、按下和桌面状态</string>
+    <string name="settings_runtime">运行设置</string>
+    <string name="settings_config">配置文件</string>
+    <string name="about_dev_maintainer_summary">HyperNavBar 维护者 · %1$s</string>
+    <string name="about_dev_fork_summary">MIUINavBar 作者，抽取小白条功能并迁移至 libxposed 和 miuix</string>
+    <string name="about_releases">版本记录</string>
+    <string name="about_releases_detail">查看 GitHub 上的发布记录</string>
 
     <string name="settings_back">返回</string>
     <string name="settings_module_tools">模块管理</string>

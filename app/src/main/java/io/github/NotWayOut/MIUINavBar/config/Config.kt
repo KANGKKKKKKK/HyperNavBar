@@ -14,6 +14,9 @@ const val ACTION_CONFIG_CHANGED = BuildConfig.APPLICATION_ID + ".action.CONFIG_C
 /** 小白条动画总开关 */
 const val KEY_HOME_HANDLE_ANIM = "chen_home_handle_anim"
 
+/** 沿用 MIUI Extra 的负向选项，默认启用横向跟手。 */
+const val KEY_HOME_HANDLE_DISABLE_MOVE_EVENT = "home_handle_disable_move_event"
+
 /** 沉浸式手势栏（手势栏不再占位） */
 const val KEY_HOME_HANDLE_NO_SPACE = "chen_home_handle_no_space"
 

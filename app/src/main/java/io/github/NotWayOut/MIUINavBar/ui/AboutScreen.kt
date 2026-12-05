@@ -1,13 +1,16 @@
 package io.github.NotWayOut.MIUINavBar.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -24,7 +27,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private const val REPO_URL = "https://github.com/NotWayOut/MIUINavBar-by-MIUI-Extra"
+private const val MAINTAINER_URL = "https://github.com/KANGKKKKKKK"
+private const val REPO_URL = "$MAINTAINER_URL/HyperNavBar"
+private const val FORK_SOURCE_URL = "https://github.com/NotWayOut/MIUINavBar-by-MIUI-Extra"
 
 /**
  * 关于模块页：展示模块信息、上游署名及参考项目。
@@ -53,44 +58,34 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item {
-            Card {
-                AboutLinkRow(
-                    title = stringResource(R.string.about_use_miuix),
-                    summary = stringResource(R.string.about_use_miuix_summary),
-                    uriHandler = uriHandler,
-                    url = "https://github.com/compose-miuix-ui/miuix",
-                )
-                SettingsDivider()
-                AboutLinkRow(
-                    title = stringResource(R.string.about_use_libxposed),
-                    summary = stringResource(R.string.about_use_libxposed_summary),
-                    uriHandler = uriHandler,
-                    url = "https://github.com/libxposed",
-                )
-                SettingsDivider()
-                AboutLinkRow(
-                    title = stringResource(R.string.about_use_upstream),
-                    summary = stringResource(R.string.about_use_upstream_summary),
-                    uriHandler = uriHandler,
-                    url = "https://github.com/Art-Chen/MIUI-Extra-YukiAPI",
-                )
-            }
-        }
         item(key = "developers") {
             SettingsGroup(stringResource(R.string.about_section_developers)) {
                 BasicComponent(
-                    title = "Art-Chen",
-                    summary = stringResource(R.string.about_dev_original_summary),
-                    startAction = { AvatarImage(R.drawable.avatar_artchen) },
-                    onClick = { openUrl(uriHandler, "https://github.com/Art-Chen") },
+                    title = "Ruin",
+                    summary = stringResource(R.string.about_dev_maintainer_summary, "@KANGKKKKKKK"),
+                    startAction = {
+                        Box(
+                            modifier = Modifier.size(40.dp).background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("R", color = MiuixTheme.colorScheme.primary, style = MiuixTheme.textStyles.title4)
+                        }
+                    },
+                    onClick = { openUrl(uriHandler, MAINTAINER_URL) },
                 )
                 SettingsDivider()
                 BasicComponent(
                     title = "NotWayOut",
-                    summary = stringResource(R.string.about_dev_self_summary),
+                    summary = stringResource(R.string.about_dev_fork_summary),
                     startAction = { AvatarImage(R.drawable.avatar_notwayout) },
-                    onClick = { openUrl(uriHandler, "https://github.com/NotWayOut") },
+                    onClick = { openUrl(uriHandler, FORK_SOURCE_URL) },
+                )
+                SettingsDivider()
+                BasicComponent(
+                    title = "Art-Chen",
+                    summary = stringResource(R.string.about_dev_original_summary),
+                    startAction = { AvatarImage(R.drawable.avatar_artchen) },
+                    onClick = { openUrl(uriHandler, "https://github.com/Art-Chen/MIUI-Extra-YukiAPI") },
                 )
             }
         }
@@ -100,14 +95,14 @@ fun AboutScreen(onBack: () -> Unit) {
                     title = stringResource(R.string.about_source),
                     summary = stringResource(R.string.about_source_detail),
                     uriHandler = uriHandler,
-                    url = REPO_URL,
+                    url = "$REPO_URL/tree/api102",
                 )
                 SettingsDivider()
                 AboutLinkRow(
-                    title = stringResource(R.string.about_issues),
-                    summary = stringResource(R.string.about_issues_detail),
+                    title = stringResource(R.string.about_releases),
+                    summary = stringResource(R.string.about_releases_detail),
                     uriHandler = uriHandler,
-                    url = "$REPO_URL/issues",
+                    url = "$REPO_URL/releases",
                 )
                 SettingsDivider()
                 AboutLinkRow(
@@ -121,7 +116,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     title = stringResource(R.string.about_license),
                     summary = stringResource(R.string.about_license_detail),
                     uriHandler = uriHandler,
-                    url = "$REPO_URL/blob/HEAD/LICENSE",
+                    url = "$REPO_URL/blob/api102/LICENSE",
                 )
             }
         }
@@ -201,5 +196,9 @@ private fun AvatarImage(resId: Int) {
 }
 
 private fun openUrl(uriHandler: UriHandler, url: String) {
-    runCatching { uriHandler.openUri(url) }
+    try {
+        uriHandler.openUri(url)
+    } catch (_: IllegalArgumentException) {
+        // No external URI handler is installed.
+    }
 }

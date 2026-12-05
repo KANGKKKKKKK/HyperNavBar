@@ -36,7 +36,7 @@ data class SettingsActions(
     val onRestartSystemUi: () -> Unit,
 )
 
-private enum class SettingsScreen { Main, CustomAnim, About }
+private enum class SettingsScreen { Main, CustomAnim, Tools, About }
 
 @Composable
 fun SettingsApp(actions: SettingsActions) {
@@ -50,7 +50,7 @@ fun SettingsApp(actions: SettingsActions) {
         insetsController.isAppearanceLightNavigationBars = !isDark
     }
 
-    MiuixTheme(controller = controller) { AppContent(actions) }
+    MiuixTheme(controller = controller) { ProvideSettingsPreferences { AppContent(actions) } }
 }
 
 @Composable
@@ -58,7 +58,9 @@ private fun AppContent(actions: SettingsActions) {
     var screen by rememberSaveable { mutableStateOf(SettingsScreen.Main) }
     val screenState = rememberSaveableStateHolder()
     // miuix WindowDialog uses its own window, so Android handles dialog Back before page Back.
-    BackHandler(enabled = screen != SettingsScreen.Main) { screen = SettingsScreen.Main }
+    BackHandler(enabled = screen != SettingsScreen.Main) {
+        screen = if (screen == SettingsScreen.About) SettingsScreen.Tools else SettingsScreen.Main
+    }
 
     AnimatedContent(
         modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),
@@ -86,14 +88,15 @@ private fun AppContent(actions: SettingsActions) {
                 when (current) {
                     SettingsScreen.Main -> HomeHandleScreen(
                         onNavigateToCustomAnim = { screen = SettingsScreen.CustomAnim },
-                        onNavigateToAbout = { screen = SettingsScreen.About },
-                        onHideIconChange = actions.onHideIconChange,
-                        onRestartSystemUi = actions.onRestartSystemUi,
-                        onCreateBackupDocument = actions.onCreateBackupDocument,
-                        onPickDocument = actions.onPickDocument,
+                        onNavigateToTools = { screen = SettingsScreen.Tools },
                     )
                     SettingsScreen.CustomAnim -> CustomAnimScreen(onBack = { screen = SettingsScreen.Main })
-                    SettingsScreen.About -> AboutScreen(onBack = { screen = SettingsScreen.Main })
+                    SettingsScreen.Tools -> ModuleToolsScreen(
+                        actions = actions,
+                        onBack = { screen = SettingsScreen.Main },
+                        onAbout = { screen = SettingsScreen.About },
+                    )
+                    SettingsScreen.About -> AboutScreen(onBack = { screen = SettingsScreen.Tools })
                 }
             }
         }

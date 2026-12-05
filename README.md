@@ -1,65 +1,40 @@
-# MIUINavBar
+# HyperNavBar
 
-基于 **libxposed API 101** 的 MIUI / HyperOS 小白条（手势栏）增强模块。
+只做小白条。HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，可调整小白条的外观和动画，不包含 MIUI Extra 的其他功能。
 
-本项目从 [MIUI-Extra-YukiAPI](https://github.com/Art-Chen/MIUI-Extra-YukiAPI)（MIUI Extra，作者 [Art_Chen](https://github.com/Art-Chen)）中**提取了小白条相关的部分功能**，并进行了彻底重写：
-
-- Hook 层由 YukiHookAPI 迁移为 **libxposed API 101 原生写法**（`hook(executable).intercept { chain -> ... }`，无 `XposedHelpers` 封装）
-- 界面由 PreferenceFragment 迁移为 **miuix（Compose Multiplatform）** 风格
+**开发分支：[api102](https://github.com/KANGKKKKKKK/HyperNavBar/tree/api102)** · **[发布页](https://github.com/KANGKKKKKKK/HyperNavBar/releases)**。`api101` 保留上游基线，最新代码和构建说明以 `api102` 为准。
 
 ## 功能
 
-- **总开关**：一键启用/禁用全部小白条功能，未开启时下方选项不可用
-- **沉浸式手势栏**：手势栏不再占位（通过修改 insetSize 实现，可能引入布局错误，慎用）
-- **自定义小白条状态**：分别配置「默认时 / 按下时 / 在桌面时」三组参数
-  - 自动透明程度、横向缩放、纵向缩放、X/Y 轴偏移
-  - 透明（模糊）动画时长、缩放动画时长、位移动画时长
-- **模糊材质**：在小白条上应用 MIUI 高级材质模糊（需系统开启高级材质）
-- **配置备份 / 恢复**：支持miuiextra的备份文件，只识别已迁移功能（JSON 格式，导入限制 `.json` 后缀）
+- **横向跟手**：从底部手势栏开始左右滑动时，小白条会跟着手指移动；松手或手势取消后回到当前状态的设定位置。默认开启，可独立关闭；不拦截系统手势，也不会扩大手势栏的占位。
+- **三组状态**：分别设置「默认」「按下」「桌面」的透明度、横纵缩放、X/Y 偏移及动画时长。支持滑块和精确数字输入，设置页提供可拖动的预览。
+- **沉浸与模糊**：可选取消手势栏占位或使用系统高级材质。沉浸可能影响应用布局；模糊依赖 ROM 和系统设置。未移植上游会扩大导航栏的实验性增强模式。
+- **配置迁移**：「模块管理」支持 `.json` 备份和恢复，也可导入 MIUI Extra / MIUINavBar 备份中的兼容小白条设置。
 
-> 原模块中的「小白条动画增强模式」未做迁移，性能开销很大，不建议使用。
+## 安装与使用
 
-## 环境要求
+1. 使用全面屏手势，并在支持 **libxposed API 101 或更新版本**的 LSPosed 框架中启用 HyperNavBar。模块目标为 API 102，固定作用域是 `com.android.systemui`。
+2. HyperNavBar 可与 MIUI Extra、MIUINavBar 并存安装，但不要让多个小白条模块同时作用于 SystemUI。要迁移设置，先从旧模块导出 JSON，再到 HyperNavBar 的「模块管理 → 恢复配置」导入。
+3. 打开「启用小白条增强」，然后重启系统界面或重启手机。横向跟手与动画参数可在模块加载后调整；切换总开关或沉浸模式后建议再次重启系统界面。Root 仅用于应用内的重启按钮。
 
-| 项目 | 要求 |
-|---|---|
-| 框架 | 支持 libxposed API 101 的 Xposed 框架（如 LSPosed） |
-| 系统 | OS1 A14 ~ OS3 A15 |
-| 权限 | Root（用于重启系统界面；小白条功能本身不依赖 Root） |
-| 作用域 | `com.android.systemui` |
+适配基线为兼容的 MIUI / HyperOS 系统界面，而非所有 Android ROM。已在 Redmi K50 / HyperOS 2 / Android 14 / LSPosed API 102 上验证模块加载；其他 ROM 的 SystemUI 实现可能不同。
 
-## 使用
+## 构建
 
-1. 在 Xposed 管理器中激活 **MIUINavBar**，确认作用域包含 `com.android.systemui`
-2. 打开模块，开启「总开关」并按需调整各项参数
-3. 修改参数后小白条动画即时生效，以外操作建议重启系统界面
+需要 JDK 25（本项目使用此版本验证）、Android SDK 37.2 和 Build Tools 37.0.0；Gradle Wrapper 会下载项目使用的 Gradle 版本。
 
-## 编译
-
-```bash
-# Debug
-.\gradlew assembleDebug
-
-# Release（R8 混淆 + 资源压缩）
-.\gradlew :app:assembleRelease -PversionCode=100 -PversionName="1.0.0"
+```sh
+sh ./gradlew :app:testDebugUnitTest :app:assembleDebug
+sh ./gradlew :app:assembleRelease
 ```
 
-默认值在 `app/build.gradle.kts` 中，也可在 `gradle.properties` 中取消注释 `versionCode` / `versionName` 长期覆盖。
+可用 `-PversionCode`、`-PversionName` 覆盖版本号。签名可通过本地 `local.properties` 配置 `STORE_FILE`、`STORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。不要把签名凭据提交到仓库。独立包名为 `io.github.kangkkkkkkk.hypernavbar`；覆盖安装同一包名需要相同签名。
 
-签名配置从 `local.properties` 读取
+## 开发者与致谢
 
-### 引用与致谢
+- **[Ruin](https://github.com/KANGKKKKKKK)** — HyperNavBar 的当前维护者。
+- **[NotWayOut](https://github.com/NotWayOut)** — [MIUINavBar](https://github.com/NotWayOut/MIUINavBar-by-MIUI-Extra) 作者，提取小白条功能并将其移植至 libxposed 和 miuix。
+- **[Art-Chen](https://github.com/Art-Chen)** — [MIUI Extra](https://github.com/Art-Chen/MIUI-Extra-YukiAPI) 原作者，小白条动画、跟手效果和沉浸式手势栏的原始实现来自该项目。[支持原作者](https://afdian.com/a/art_chen)。
+- 感谢 [libxposed](https://github.com/libxposed)、[LSPosed](https://github.com/LSPosed/LSPosed)、[miuix](https://github.com/compose-miuix-ui/miuix)、[YukiHookAPI](https://github.com/HighCapable/YukiHookAPI)、[XiaomiHelper](https://github.com/HowieHChen/XiaomiHelper) 和 [AOSP](https://source.android.com/)。
 
-- **[Art_Chen](https://github.com/Art-Chen)** — 原项目 [MIUI-Extra-YukiAPI](https://github.com/Art-Chen/MIUI-Extra-YukiAPI)（MIUI Extra）的作者，小白条动画、沉浸式手势栏、自动透明度等功能的原始实现均来自该项目；喜欢他的作品可以 [请作者喝杯咖啡](https://afdian.com/a/art_chen)
-- **[Android Open Source Project](https://cs.android.com)** — Google.
-- **[libxposed](https://github.com/libxposed)** — 提供 API 101 及官方示例模块的 Hook 写法参考
-- **[LSPosed](https://github.com/LSPosed/LSPosed)** — 提供远程首选项与模块服务框架
-- **[miuix](https://github.com/compose-miuix-ui/miuix)**（Apache-2.0）— Compose Multiplatform 风格 UI 组件库
-- **[YukiHookAPI](https://github.com/HighCapable/YukiHookAPI)**（fankes）— 原项目使用的 Hook 框架，本项目的迁移逻辑参考了其封装的行为
-- **[XiaomiHelper](https://github.com/HowieHChen/XiaomiHelper)** — 参考了关于页
-
-## 许可证
-
-本项目遵循上游项目的 **AGPL-3.0** 许可证，详见 [LICENSE](LICENSE)。
-
-使用或转载代码时请遵守相关开源许可证条款。
+按上游的 [GNU AGPL-3.0 许可证](LICENSE) 分发。下游修改和分发应保留相关署名与许可，并按许可证提供对应源码。

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -15,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.NotWayOut.MIUINavBar.R
+import io.github.NotWayOut.MIUINavBar.config.HomeHandleSettings
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 
 /** 自定义小白条动画页：每个标签保留原来对应的配置键与范围。 */
 @Composable
@@ -31,15 +32,16 @@ fun CustomAnimScreen(onBack: () -> Unit) {
     )
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val state = states[selected]
+    val prefs = rememberSharedPreferences()
+    val revision = PrefsState.version.intValue
+    val preview = remember(prefs, revision, state) { HomeHandleSettings.from(prefs, state) }
     val listState = rememberLazyListState()
-    val topAppBarState = rememberTopAppBarState()
 
     SettingsScaffold(
         title = stringResource(R.string.home_handle_anim_custom_title),
         onBack = onBack,
         listState = listState,
-        topAppBarState = topAppBarState,
-        bottomBarContent = {
+        headerContent = {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     TabRowWithContour(
@@ -49,8 +51,6 @@ fun CustomAnimScreen(onBack: () -> Unit) {
                             if (index != selected) {
                                 selected = index
                                 listState.requestScrollToItem(0)
-                                topAppBarState.heightOffset = 0f
-                                topAppBarState.contentOffset = 0f
                             }
                         },
                         minWidth = 72.dp,
@@ -59,6 +59,7 @@ fun CustomAnimScreen(onBack: () -> Unit) {
             }
         },
     ) {
+        item(key = "preview_${state.suffix}") { GesturePreview(preview) }
         item(key = "appearance_${state.suffix}") {
             SettingsGroup(stringResource(R.string.settings_appearance)) {
                 SliderRow(
