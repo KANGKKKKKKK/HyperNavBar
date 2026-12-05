@@ -59,7 +59,7 @@
     <string name="framework_inactive">Module not activated</string>
     <string name="framework_inactive_tips">Activate this module in your Xposed manager and check the SystemUI scope</string>
     <string name="framework_unsupported">Framework version too low</string>
-    <string name="framework_unsupported_tips">The current framework API version is unsupported, libXposed API 101 or above is required</string>
+    <string name="framework_unsupported_tips">This framework API version is unsupported. libxposed API %1$d or later is required.</string>
     <string name="framework_no_root">Root permission not granted</string>
     <string name="framework_no_root_tips">Home handle animation works; restarting SystemUI requires root</string>
     <string name="module_version">Module version: %1$s</string>
@@ -68,10 +68,10 @@
 
     <!-- About -->
     <string name="about_title">About module</string>
-    <string name="about_description">An MIUI / HyperOS home handle (gesture bar) enhancement module built on libXposed API 101.</string>
+    <string name="about_description">An MIUI / HyperOS home handle (gesture bar) enhancement module built on libxposed API 102, compatible with API 101.</string>
     <string name="about_use_miuix">Built with miuix</string>
     <string name="about_use_miuix_summary">Compose Multiplatform style UI component library</string>
-    <string name="about_use_libxposed">Built on libXposed API 101</string>
+    <string name="about_use_libxposed">Built on libxposed API 102</string>
     <string name="about_use_libxposed_summary">Native hook API without XposedHelpers wrappers</string>
     <string name="about_use_upstream">Based on MIUI-Extra</string>
     <string name="about_use_upstream_summary">Original home handle implementation</string>
@@ -89,7 +89,7 @@
     <string name="about_license_detail">GNU AGPL-3.0-only</string>
     <string name="about_section_references">References</string>
     <string name="about_ref_upstream">Original home handle implementation</string>
-    <string name="about_ref_libxposed">Native hook API 101 and examples</string>
+    <string name="about_ref_libxposed">Native hook API and examples</string>
     <string name="about_ref_miuix">Compose Multiplatform style UI component library</string>
     <string name="about_ref_yukihook">Hook framework of the original project, migration reference</string>
     <string name="about_ref_xiaomihelper">About page reference</string>

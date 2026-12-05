@@ -3,7 +3,6 @@ package io.github.NotWayOut.MIUINavBar.config
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.NotWayOut.MIUINavBar.App
-import io.github.NotWayOut.MIUINavBar.MainHook
 
 /** 模块与 SystemUI 进程共享的配置组名 */
 const val PREFS_GROUP = "chen_main_settings"
@@ -59,17 +58,6 @@ data class HomeHandleSettings(
             )
         }
     }
-}
-
-/**
- * 被 Hook 进程中的只读配置（由框架提供的远程首选项）。
- *
- * 独立成对象而非文件顶层属性：入口类 MainHook 继承 compileOnly 的 XposedModule，
- * 若在 ConfigKt 的静态初始化中引用它，应用进程加载 ConfigKt 时即会因缺少超类崩溃。
- * 本对象仅在 Hook 进程中被加载。
- */
-object RemoteConfig {
-    val prefs: SharedPreferences by lazy { MainHook.instance.getRemotePreferences(PREFS_GROUP) }
 }
 
 /**

@@ -1,3 +1,5 @@
 minApiVersion=101
-targetApiVersion=101
+targetApiVersion=102
 staticScope=true
+# The hooks rely on SystemUI startup and keep process-lifetime listeners.
+autoHotReload=false

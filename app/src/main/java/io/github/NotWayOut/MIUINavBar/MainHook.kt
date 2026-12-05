@@ -1,43 +1,44 @@
 package io.github.NotWayOut.MIUINavBar
 
 import android.util.Log
-import io.github.libxposed.api.XposedModule
-import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM
-import io.github.NotWayOut.MIUINavBar.config.RemoteConfig
+import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
 import io.github.NotWayOut.MIUINavBar.hook.HomeHandleHooker
+import io.github.libxposed.api.XposedInterface.API_102
+import io.github.libxposed.api.XposedModule
+import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
+import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 
-/**
- * libxposed API 101 模块入口。
- *
- * 由 META-INF/xposed/java_init.list 注册，框架在 SystemUI 进程中实例化一次。
- */
+/** 模块入口，由 META-INF/xposed/java_init.list 注册。 */
 class MainHook : XposedModule() {
 
     companion object {
         const val TAG = "MIUIExtra"
-
-        const val SYSTEM_UI = "com.android.systemui"
-
-        lateinit var instance: MainHook
-            private set
+        private const val SYSTEM_UI = "com.android.systemui"
     }
 
-    init {
-        instance = this
+    private var isSystemUiProcess = false
+
+    override fun onModuleLoaded(param: ModuleLoadedParam) {
+        isSystemUiProcess = !param.isSystemServer && param.processName == SYSTEM_UI
+        if (!isSystemUiProcess && apiVersion >= API_102) {
+            // API 101 没有 detach()；旧框架继续依靠 onPackageReady 的过滤。
+            detach()
+        }
     }
 
     override fun onPackageReady(param: PackageReadyParam) {
-        if (param.packageName != SYSTEM_UI) return
-        log(Log.INFO, TAG, "SystemUI is ready, process: ${param.packageName}")
-
-        if (!RemoteConfig.prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false)) {
-            log(Log.INFO, TAG, "Home handle animation is disabled")
-            return
-        }
+        if (!isSystemUiProcess || param.packageName != SYSTEM_UI) return
+        log(Log.INFO, TAG, "SystemUI is ready (Xposed API $apiVersion)")
 
         runCatching {
-            HomeHandleHooker(this, param.classLoader).hook()
+            val prefs = getRemotePreferences(PREFS_GROUP)
+            if (!prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false)) {
+                log(Log.INFO, TAG, "Home handle animation is disabled")
+                return@runCatching
+            }
+
+            HomeHandleHooker(this, param.classLoader, prefs).hook()
             log(Log.INFO, TAG, "HomeHandleHooker hooked")
         }.onFailure {
             log(Log.ERROR, TAG, "Failed to hook home handle", it)

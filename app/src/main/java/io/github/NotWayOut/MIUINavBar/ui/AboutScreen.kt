@@ -123,7 +123,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     url = "https://github.com/Art-Chen/MIUI-Extra-YukiAPI",
                 )
                 AboutIconRow(
-                    title = "libXposed API 101",
+                    title = "libxposed",
                     summary = stringResource(R.string.about_ref_libxposed),
                     icon = MiuixIcons.Link,
                     uriHandler = uriHandler,

@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Insets
 import android.graphics.Point
@@ -34,7 +35,6 @@ import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_NO_SPACE
-import io.github.NotWayOut.MIUINavBar.config.RemoteConfig
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.getMiBackgroundBlurModeCompat
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.getPassWindowBlurEnabled
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.isSupportMiBlur
@@ -55,6 +55,7 @@ import java.lang.reflect.Field
 class HomeHandleHooker(
     private val module: XposedModule,
     private val classLoader: ClassLoader,
+    private val prefs: SharedPreferences,
 ) {
 
     private companion object {
@@ -68,8 +69,6 @@ class HomeHandleHooker(
     }
 
     private val isAboveU = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
-    private val prefs = RemoteConfig.prefs
 
     private var settingsDirty = true
 

@@ -45,6 +45,7 @@ import io.github.NotWayOut.MIUINavBar.BuildConfig
 import io.github.NotWayOut.MIUINavBar.R
 import io.github.NotWayOut.MIUINavBar.config.ACTION_CONFIG_CHANGED
 import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
+import io.github.libxposed.service.XposedService
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -344,8 +345,8 @@ fun ConfirmDialog(
     }
 }
 
-/** libxposed API 101 为模块所需的最低框架 API 版本 */
-private const val REQUIRED_API = 101
+/** 与 module.prop 的 minApiVersion 保持一致。 */
+private const val REQUIRED_API = XposedService.API_101
 
 /** 框架名称未知时的回退值 */
 private const val DEFAULT_FRAMEWORK_NAME = "LSPosed"
@@ -441,16 +442,16 @@ fun FrameworkStatusCard() {
                 )
                 Spacer(Modifier.height(36.dp))
                 Text(
-                    text = stringResource(
-                        when (status) {
-                            FrameworkStatus.Ok -> R.string.framework_ok_tips
-                            FrameworkStatus.Unsupported -> R.string.framework_unsupported_tips
-                            FrameworkStatus.Inactive -> R.string.framework_inactive_tips
-                            FrameworkStatus.NoRoot -> R.string.framework_no_root_tips
-                        },
-                        frameworkName,
-                        REQUIRED_API,
-                    ),
+                    text = when (status) {
+                        FrameworkStatus.Ok -> stringResource(
+                            R.string.framework_ok_tips, frameworkName, apiVersion ?: REQUIRED_API,
+                        )
+                        FrameworkStatus.Unsupported -> stringResource(
+                            R.string.framework_unsupported_tips, REQUIRED_API,
+                        )
+                        FrameworkStatus.Inactive -> stringResource(R.string.framework_inactive_tips)
+                        FrameworkStatus.NoRoot -> stringResource(R.string.framework_no_root_tips)
+                    },
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.8f),
