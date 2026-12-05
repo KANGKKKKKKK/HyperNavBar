@@ -63,14 +63,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 BasicComponent(
                     title = "Ruin",
                     summary = stringResource(R.string.about_dev_maintainer_summary, "@KANGKKKKKKK"),
-                    startAction = {
-                        Box(
-                            modifier = Modifier.size(40.dp).background(MiuixTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("R", color = MiuixTheme.colorScheme.primary, style = MiuixTheme.textStyles.title4)
-                        }
-                    },
+                    startAction = { AvatarImage(R.drawable.avatar_ruin) },
                     onClick = { openUrl(uriHandler, MAINTAINER_URL) },
                 )
                 SettingsDivider()

@@ -23,8 +23,8 @@
     <string name="pressed_state_title">Pressed</string>
     <string name="home_state_title">On Home</string>
     <string name="home_handle_auto_trans_alphaval_title">Auto transparent degree</string>
-    <string name="home_handle_scale_x_title">Scale X</string>
-    <string name="home_handle_scale_y_title">Scale Y</string>
+    <string name="home_handle_scale_x_title">Length (X scale)</string>
+    <string name="home_handle_scale_y_title">Thickness (Y scale)</string>
     <string name="home_handle_offset_x_title">Offset X</string>
     <string name="home_handle_offset_y_title">Offset Y</string>
     <string name="home_handle_anim_duration_alpha">Alpha/Blur anim duration</string>
@@ -108,4 +108,6 @@
     <string name="settings_slider_range">Enter a value from %1$d to %2$d %3$s</string>
     <string name="settings_slider_input">Value</string>
 
+    <string name="preview_dimensions_system">Shape and proportions from SystemUI dimensions; fitted and bounded to the preview.</string>
+    <string name="preview_dimensions_fallback">SystemUI dimensions unavailable: AOSP 108dp × 4dp fallback illustration, not a device measurement.</string>
 </resources>

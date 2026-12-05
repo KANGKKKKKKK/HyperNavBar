@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,7 +35,7 @@ fun CustomAnimScreen(onBack: () -> Unit) {
     val state = states[selected]
     val prefs = rememberSharedPreferences()
     val revision = PrefsState.version.intValue
-    val preview = remember(prefs, revision, state) { HomeHandleSettings.from(prefs, state) }
+    var preview by remember(prefs, revision, state) { mutableStateOf(HomeHandleSettings.from(prefs, state)) }
     val listState = rememberLazyListState()
 
     SettingsScaffold(
@@ -59,35 +60,40 @@ fun CustomAnimScreen(onBack: () -> Unit) {
             }
         },
     ) {
-        item(key = "preview_${state.suffix}") { GesturePreview(preview) }
+        item(key = "preview_${state.suffix}") { GesturePreview(preview, canDrag = true) }
         item(key = "appearance_${state.suffix}") {
             SettingsGroup(stringResource(R.string.settings_appearance)) {
                 SliderRow(
                     key = "home_handle_setting_transdegree_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(transDegree = it) },
                     title = stringResource(R.string.home_handle_auto_trans_alphaval_title),
                     defaultValue = 30, min = 0, max = 100, unit = "%",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_scalex_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(scaleX = it / 100f) },
                     title = stringResource(R.string.home_handle_scale_x_title),
                     defaultValue = 100, min = 0, max = 200, unit = "%",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_scaley_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(scaleY = it / 100f) },
                     title = stringResource(R.string.home_handle_scale_y_title),
                     defaultValue = 100, min = 0, max = 200, unit = "%",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_offsetx_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(offsetX = it.toFloat()) },
                     title = stringResource(R.string.home_handle_offset_x_title),
                     defaultValue = 0, min = -1000, max = 1000, unit = "px",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_offsety_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(offsetY = it.toFloat()) },
                     title = stringResource(R.string.home_handle_offset_y_title),
                     defaultValue = 0, min = -15, max = 50, unit = "px",
                 )
@@ -105,18 +111,21 @@ fun CustomAnimScreen(onBack: () -> Unit) {
             SettingsGroup(stringResource(R.string.settings_animation_timing)) {
                 SliderRow(
                     key = "home_handle_setting_duration_alpha_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(alphaAnimDuration = it.toLong()) },
                     title = stringResource(R.string.home_handle_anim_duration_alpha),
                     defaultValue = 600, min = 0, max = 3000, unit = "ms",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_duration_scale_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(scaleAnimDuration = it.toLong()) },
                     title = stringResource(R.string.home_handle_anim_duration_scale),
                     defaultValue = 600, min = 0, max = 3000, unit = "ms",
                 )
                 SettingsDivider()
                 SliderRow(
                     key = "home_handle_setting_duration_xy_${state.suffix}",
+                    onPreviewChange = { preview = preview.copy(xyAnimDuration = it.toLong()) },
                     title = stringResource(R.string.home_handle_anim_duration_xy),
                     defaultValue = 600, min = 0, max = 3000, unit = "ms",
                 )

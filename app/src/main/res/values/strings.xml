@@ -23,8 +23,8 @@
     <string name="pressed_state_title">按下时</string>
     <string name="home_state_title">在桌面时</string>
     <string name="home_handle_auto_trans_alphaval_title">自动透明程度</string>
-    <string name="home_handle_scale_x_title">横向缩放</string>
-    <string name="home_handle_scale_y_title">纵向缩放</string>
+    <string name="home_handle_scale_x_title">长度（横向缩放）</string>
+    <string name="home_handle_scale_y_title">粗细（纵向缩放）</string>
     <string name="home_handle_offset_x_title">X轴偏移</string>
     <string name="home_handle_offset_y_title">Y轴偏移</string>
     <string name="home_handle_anim_duration_alpha">透明或模糊动画时长</string>
@@ -108,4 +108,6 @@
     <string name="settings_slider_range">可输入 %1$d 至 %2$d %3$s</string>
     <string name="settings_slider_input">数值</string>
 
+    <string name="preview_dimensions_system">形状与比例来自 SystemUI 尺寸资源；适配预览区域，边界内显示。</string>
+    <string name="preview_dimensions_fallback">无法读取 SystemUI 尺寸：使用 AOSP 108dp × 4dp 回退示意，非实机测量。</string>
 </resources>

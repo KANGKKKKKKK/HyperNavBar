@@ -170,6 +170,7 @@ fun SliderRow(
     min: Int,
     max: Int,
     unit: String,
+    onPreviewChange: (Int) -> Unit = {},
 ) {
     val prefs = rememberSharedPreferences()
     val context = LocalContext.current
@@ -191,7 +192,7 @@ fun SliderRow(
         valueText = stringResource(R.string.settings_slider_value, value, unit),
         value = value.toFloat(),
         valueRange = min.toFloat()..max.toFloat(),
-        onValueChange = { value = it.roundToInt() },
+        onValueChange = { value = it.roundToInt(); onPreviewChange(value) },
         onValueChangeFinished = { save(value) },
         onClick = {
             inputValue = value
