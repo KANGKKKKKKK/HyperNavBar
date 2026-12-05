@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.NotWayOut.MIUINavBar.R
+import io.github.NotWayOut.MIUINavBar.config.KEY_HIDE_LAUNCHER_ICON
 import io.github.NotWayOut.MIUINavBar.config.localConfig
 import io.github.NotWayOut.MIUINavBar.ui.PrefsState
 import io.github.NotWayOut.MIUINavBar.ui.notifySystemUiConfigChanged
@@ -19,6 +20,8 @@ import io.github.NotWayOut.MIUINavBar.utils.BackupUtils
 import java.io.IOException
 
 class SettingsActivity : ComponentActivity() {
+
+    private val launcherComponent get() = ComponentName(this, "$packageName.launcher")
 
     private val createDocumentLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -62,9 +65,8 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // 恢复界面时同步隐藏图标开关状态（其它入口也可能修改过）
-        val hidden = localConfig(this).getBoolean("hide_launcher_icon", false)
-        val componentName = ComponentName(this, "io.github.NotWayOut.MIUINavBar.launcher")
-        val enabled = packageManager.getComponentEnabledSetting(componentName)
+        val hidden = localConfig(this).getBoolean(KEY_HIDE_LAUNCHER_ICON, false)
+        val enabled = packageManager.getComponentEnabledSetting(launcherComponent)
         val isEnabled = enabled == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         if ((enabled == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && hidden) ||
             (enabled != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && isEnabled == hidden)
@@ -74,14 +76,13 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun setLauncherIconHidden(hidden: Boolean) {
-        val componentName = ComponentName(this, "io.github.NotWayOut.MIUINavBar.launcher")
         val newState = if (hidden) {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         } else {
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED
         }
         packageManager.setComponentEnabledSetting(
-            componentName,
+            launcherComponent,
             newState,
             PackageManager.DONT_KILL_APP
         )

@@ -17,6 +17,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MIUI-Extra"
+rootProject.name = "HyperNavBar"
 
 include(":app")

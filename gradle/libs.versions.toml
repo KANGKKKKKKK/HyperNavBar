@@ -2,7 +2,8 @@
 agp = "9.5.0"
 xposed-api = "102.0.0"
 xposed-service = "102.0.0"
-activity = "1.9.3"
+# miuix WindowDialog needs ComponentDialog's view-tree navigation event owner.
+activity = "1.13.0"
 kotlin = "2.5.0"
 miuix = "0.9.5-rc04"
 junit = "4.13.2"

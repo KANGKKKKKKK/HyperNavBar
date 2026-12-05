@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">MIUINavBar</string>
+    <string name="app_name">HyperNavBar</string>
     <string name="xposed_desc">为 HyperOS/MIUI 的小白条与手势栏提供动画与沉浸式支持</string>
 
     <!-- 页面标题 -->

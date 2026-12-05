@@ -22,7 +22,7 @@
         </activity>
 
         <activity-alias
-            android:name=".launcher"
+            android:name="${applicationId}.launcher"
             android:enabled="true"
             android:exported="true"
             android:targetActivity=".activity.SettingsActivity">

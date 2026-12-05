@@ -27,15 +27,15 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "io.github.NotWayOut.MIUINavBar"
+        applicationId = "io.github.kangkkkkkkk.hypernavbar"
         minSdk = 31
         targetSdk = 35
         // 版本号默认值，可通过 -PversionCode=xxx / -PversionName=xxx 或同名环境变量覆盖
         // versionCode 为内部版本号（整数），versionName 为外部展示版本号（字符串）
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull()
-            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 20
+            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = (project.findProperty("versionName") as String?)
-            ?: System.getenv("VERSION_NAME") ?: "2.7.1-V-HyperOS1"
+            ?: System.getenv("VERSION_NAME") ?: "0.1.0"
         val buildTime = System.currentTimeMillis()
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }

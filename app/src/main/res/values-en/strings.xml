@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">MIUINavBar</string>
+    <string name="app_name">HyperNavBar</string>
     <string name="xposed_desc">Animation and immersive support for the HyperOS/MIUI home handle and gesture bar</string>
 
     <!-- Page titles -->

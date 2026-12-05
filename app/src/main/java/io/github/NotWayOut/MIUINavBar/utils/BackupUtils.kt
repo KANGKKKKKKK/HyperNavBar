@@ -40,7 +40,7 @@ object BackupUtils {
         }
     }
 
-    fun backupFileName(): String = "MIUINavBar_configs_${System.currentTimeMillis()}.json"
+    fun backupFileName(): String = "HyperNavBar_configs_${System.currentTimeMillis()}.json"
 
     /** 备份文件后缀：导出与导入均只接受该后缀 */
     private const val BACKUP_FILE_SUFFIX = ".json"
