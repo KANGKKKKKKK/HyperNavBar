@@ -2,7 +2,7 @@
 
 只做小白条。HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，可调整小白条的外观和动画，不包含 MIUI Extra 的其他功能。
 
-**开发分支：[api102](https://github.com/KANGKKKKKKK/HyperNavBar/tree/api102)** · **[发布页](https://github.com/KANGKKKKKKK/HyperNavBar/releases)**。`api101` 保留上游基线，最新代码和构建说明以 `api102` 为准。
+**开发分支：[api102](https://github.com/KANGKKKKKKK/HyperNavBar/tree/api102)** · **[发布页](https://github.com/KANGKKKKKKK/HyperNavBar/releases)**。仅维护 `api102` 一条基线，不自动同步或跟随上游；保留原作者署名与许可证。模块以 API 102 编译，最低声明支持现代 libxposed API 101，不支持 legacy Xposed。API 101 兼容性已核对源码，尚未完成对应框架的真机验证。
 
 ## 功能
 
