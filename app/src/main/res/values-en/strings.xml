@@ -110,4 +110,5 @@
 
     <string name="preview_dimensions_system">Shape and proportions from SystemUI dimensions; fitted and bounded to the preview.</string>
     <string name="preview_dimensions_fallback">SystemUI dimensions unavailable: AOSP 108dp × 4dp fallback illustration, not a device measurement.</string>
+    <string name="settings_connection_required">Framework disconnected: settings, backup and restore are disabled. Displayed values are read-only, not saved to the framework. Connect before editing; old local values will not be migrated automatically.</string>
 </resources>

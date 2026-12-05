@@ -5,36 +5,8 @@ import android.content.SharedPreferences
 import io.github.NotWayOut.MIUINavBar.App
 import io.github.NotWayOut.MIUINavBar.BuildConfig
 
-/** 模块与 SystemUI 进程共享的配置组名 */
-const val PREFS_GROUP = "chen_main_settings"
-
 /** 配置变更广播：设置页写入配置后通知 SystemUI 立即重新读取 */
 const val ACTION_CONFIG_CHANGED = BuildConfig.APPLICATION_ID + ".action.CONFIG_CHANGED"
-
-/** 小白条动画总开关 */
-const val KEY_HOME_HANDLE_ANIM = "chen_home_handle_anim"
-
-/** 沿用 MIUI Extra 的负向选项，默认启用横向跟手。 */
-const val KEY_HOME_HANDLE_DISABLE_MOVE_EVENT = "home_handle_disable_move_event"
-
-/** 沉浸式手势栏（手势栏不再占位） */
-const val KEY_HOME_HANDLE_NO_SPACE = "chen_home_handle_no_space"
-
-/** 在小白条上应用模糊材质 */
-const val KEY_HOME_HANDLE_BLUR_EFFECT = "chen_home_handle_blur_effect"
-
-/** 在桌面时强制使用透明度调整 */
-const val KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME = "home_handle_force_alpha_at_home"
-
-/** 隐藏桌面图标 */
-const val KEY_HIDE_LAUNCHER_ICON = "hide_launcher_icon"
-
-/** 小白条动画状态 */
-enum class HomeHandleState(val suffix: String) {
-    NORMAL("normal"),
-    PRESSED("pressed"),
-    HOME("home"),
-}
 
 /** 小白条一组动画参数 */
 data class HomeHandleSettings(
@@ -50,15 +22,17 @@ data class HomeHandleSettings(
     companion object {
         fun from(prefs: SharedPreferences, state: HomeHandleState): HomeHandleSettings {
             val s = state.suffix
+            val values = ConfigSchema.normalize(prefs.all)
+            fun value(part: String) = values["home_handle_setting_${part}_$s"] as Int
             return HomeHandleSettings(
-                transDegree = prefs.getInt("home_handle_setting_transdegree_$s", 30),
-                scaleX = prefs.getInt("home_handle_setting_scalex_$s", 100) / 100f,
-                scaleY = prefs.getInt("home_handle_setting_scaley_$s", 100) / 100f,
-                offsetX = prefs.getInt("home_handle_setting_offsetx_$s", 0).toFloat(),
-                offsetY = prefs.getInt("home_handle_setting_offsety_$s", 0).toFloat(),
-                alphaAnimDuration = prefs.getInt("home_handle_setting_duration_alpha_$s", 600).toLong(),
-                scaleAnimDuration = prefs.getInt("home_handle_setting_duration_scale_$s", 600).toLong(),
-                xyAnimDuration = prefs.getInt("home_handle_setting_duration_xy_$s", 600).toLong(),
+                transDegree = value("transdegree"),
+                scaleX = value("scalex") / 100f,
+                scaleY = value("scaley") / 100f,
+                offsetX = value("offsetx").toFloat(),
+                offsetY = value("offsety").toFloat(),
+                alphaAnimDuration = value("duration_alpha").toLong(),
+                scaleAnimDuration = value("duration_scale").toLong(),
+                xyAnimDuration = value("duration_xy").toLong(),
             )
         }
     }
@@ -69,8 +43,53 @@ data class HomeHandleSettings(
  *
  * 必须通过 XposedService 的远程首选项写入：libxposed 的远程配置存储于框架数据库中，
  * 被 Hook 进程经 getRemotePreferences 读取的正是该存储；直接写模块私有 shared_prefs
- * 文件不会被 Hook 侧看到。框架未绑定时退化为应用私有文件。
+ * 文件不会被 Hook 侧看到。框架未绑定时只读本地旧值，不迁移、不允许写入。
  */
-fun localConfig(context: Context): SharedPreferences =
-    App.mService?.getRemotePreferences(PREFS_GROUP)
-        ?: context.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE)
+fun localConfig(context: Context, requireConnected: Boolean = false): SharedPreferences {
+    val service = App.mService
+    check(!requireConnected || service != null) { context.getString(io.github.NotWayOut.MIUINavBar.R.string.settings_connection_required) }
+    return SafeConfigPreferences(
+        service?.getRemotePreferences(PREFS_GROUP)
+            ?: context.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE),
+        canWrite = { service != null && App.mService === service },
+    )
+}
+
+/** Typed reads never cast malformed persisted values. Writes/listeners still use the real store. */
+class SafeConfigPreferences(
+    private val delegate: SharedPreferences,
+    private val canWrite: () -> Boolean = { true },
+) : SharedPreferences by delegate {
+    override fun edit(): SharedPreferences.Editor {
+        check(canWrite()) { "框架未连接，设置未保存；请连接框架后重试" }
+        val editor = delegate.edit()
+        return object : SharedPreferences.Editor by editor {
+            override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor = apply { editor.putBoolean(key, value) }
+            override fun putInt(key: String?, value: Int): SharedPreferences.Editor = apply { editor.putInt(key, value) }
+            override fun putLong(key: String?, value: Long): SharedPreferences.Editor = apply { editor.putLong(key, value) }
+            override fun putFloat(key: String?, value: Float): SharedPreferences.Editor = apply { editor.putFloat(key, value) }
+            override fun putString(key: String?, value: String?): SharedPreferences.Editor = apply { editor.putString(key, value) }
+            override fun putStringSet(key: String?, value: MutableSet<String>?): SharedPreferences.Editor = apply { editor.putStringSet(key, value) }
+            override fun remove(key: String?): SharedPreferences.Editor = apply { editor.remove(key) }
+            override fun clear(): SharedPreferences.Editor = apply { editor.clear() }
+            override fun commit(): Boolean {
+                check(canWrite()) { "框架连接已变化，设置未保存；请重试" }
+                return editor.commit()
+            }
+            override fun apply() {
+                check(canWrite()) { "框架连接已变化，设置未保存；请重试" }
+                editor.apply()
+            }
+        }
+    }
+    override fun getBoolean(key: String?, defValue: Boolean): Boolean =
+        if (key in ConfigSchema.booleanDefaults) ConfigSchema.booleanValue(key!!, delegate.all[key])
+        else delegate.all[key] as? Boolean ?: defValue
+
+    override fun getInt(key: String?, defValue: Int): Int =
+        if (key in ConfigSchema.integers) ConfigSchema.intValue(key!!, delegate.all[key])
+        else delegate.all[key] as? Int ?: defValue
+}
+
+fun readConfigBoolean(prefs: SharedPreferences, key: String): Boolean =
+    ConfigSchema.booleanValue(key, prefs.all[key])

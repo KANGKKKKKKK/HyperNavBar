@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.NotWayOut.MIUINavBar.App
 import io.github.NotWayOut.MIUINavBar.R
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleSettings
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
@@ -109,10 +110,11 @@ fun ModuleToolsScreen(actions: SettingsActions, onBack: () -> Unit, onAbout: () 
             SettingsGroup(stringResource(R.string.settings_config)) {
                 ArrowRow(
                     title = stringResource(R.string.backup),
+                    enabled = App.serviceState.value != null,
                     onClick = { actions.onCreateBackupDocument(BackupUtils.backupFileName()) },
                 )
                 SettingsDivider()
-                ArrowRow(title = stringResource(R.string.restore), onClick = actions.onPickDocument)
+                ArrowRow(title = stringResource(R.string.restore), enabled = App.serviceState.value != null, onClick = actions.onPickDocument)
             }
         }
         item(key = "about") {

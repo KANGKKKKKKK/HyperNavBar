@@ -110,4 +110,5 @@
 
     <string name="preview_dimensions_system">形状与比例来自 SystemUI 尺寸资源；适配预览区域，边界内显示。</string>
     <string name="preview_dimensions_fallback">无法读取 SystemUI 尺寸：使用 AOSP 108dp × 4dp 回退示意，非实机测量。</string>
+    <string name="settings_connection_required">框架未连接：设置、备份和恢复已禁用。当前显示仅供查看，不代表已保存到框架；请连接框架后编辑，不会自动迁移本地旧值。</string>
 </resources>

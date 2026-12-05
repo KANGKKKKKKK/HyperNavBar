@@ -1,5 +1,6 @@
 package io.github.NotWayOut.MIUINavBar
 
+import io.github.NotWayOut.MIUINavBar.config.readConfigBoolean
 import android.util.Log
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM
 import io.github.NotWayOut.MIUINavBar.config.PREFS_GROUP
@@ -33,7 +34,7 @@ class MainHook : XposedModule() {
 
         runCatching {
             val prefs = getRemotePreferences(PREFS_GROUP)
-            if (!prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false)) {
+            if (!readConfigBoolean(prefs, KEY_HOME_HANDLE_ANIM)) {
                 log(Log.INFO, TAG, "Home handle animation is disabled")
                 return@runCatching
             }

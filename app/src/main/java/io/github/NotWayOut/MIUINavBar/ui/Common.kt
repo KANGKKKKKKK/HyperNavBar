@@ -1,6 +1,8 @@
 package io.github.NotWayOut.MIUINavBar.ui
 
 import android.content.Context
+import android.widget.Toast
+import io.github.NotWayOut.MIUINavBar.config.localConfig
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
@@ -82,7 +84,7 @@ import kotlin.math.roundToInt
  * 界面使用的配置存储。
  *
  * 与 localConfig 一致：框架已绑定时使用 XposedService 远程首选项（Hook 侧可见），
- * 否则退化为应用私有文件；服务绑定状态变化时自动重新解析。
+ * 否则仅可查看旧本地值；不允许写入或自动迁移。服务绑定状态变化时自动重新解析。
  *
  * 同时监听配置变化并自增 [PrefsState] 版本号，使恢复备份等外部写入后界面自动刷新。
  */
@@ -95,8 +97,7 @@ fun ProvideSettingsPreferences(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val service = App.serviceState.value
     val prefs = remember(context, service) {
-        service?.getRemotePreferences(PREFS_GROUP)
-            ?: context.getSharedPreferences(PREFS_GROUP, Context.MODE_PRIVATE)
+        localConfig(context)
     }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -152,12 +153,13 @@ fun SwitchRow(
         summary = summary,
         checked = checked,
         onCheckedChange = {
-            prefs.edit().putBoolean(key, it xor inverted).apply()
-            PrefsState.notifyChanged()
-            notifySystemUiConfigChanged(context)
-            onCheckedChange?.invoke(it)
+            if (saveSettings(context) { prefs.edit().putBoolean(key, it xor inverted).commit() }) {
+                PrefsState.notifyChanged()
+                notifySystemUiConfigChanged(context)
+                onCheckedChange?.invoke(it)
+            }
         },
-        enabled = enabled,
+        enabled = enabled && App.serviceState.value != null,
     )
 }
 
@@ -181,14 +183,16 @@ fun SliderRow(
     var inputValue by remember(key) { mutableStateOf<Int?>(null) }
     var showInput by remember(key) { mutableStateOf(false) }
     fun save(newValue: Int) {
-        value = newValue
-        prefs.edit().putInt(key, newValue).apply()
-        PrefsState.notifyChanged()
-        notifySystemUiConfigChanged(context)
+        if (saveSettings(context) { prefs.edit().putInt(key, newValue).commit() }) {
+            value = newValue
+            PrefsState.notifyChanged()
+            notifySystemUiConfigChanged(context)
+        }
     }
 
     SliderPreference(
         title = title,
+        enabled = App.serviceState.value != null,
         valueText = stringResource(R.string.settings_slider_value, value, unit),
         value = value.toFloat(),
         valueRange = min.toFloat()..max.toFloat(),
@@ -504,8 +508,23 @@ fun SettingsScaffold(
                     bottom = padding.calculateBottomPadding() + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content,
+                content = {
+                    if (App.serviceState.value == null) {
+                        item(key = "connection_required") {
+                            Text(stringResource(R.string.settings_connection_required), modifier = Modifier.padding(12.dp))
+                        }
+                    }
+                    content()
+                },
             )
         }
     }
 }
+
+/** Never report an offline or failed remote write as saved. */
+private fun saveSettings(context: Context, write: () -> Boolean): Boolean = runCatching {
+    check(App.mService != null) { context.getString(R.string.settings_connection_required) }
+    check(write()) { "配置存储未确认写入成功，请重试" }
+}.onFailure {
+    Toast.makeText(context, it.localizedMessage, Toast.LENGTH_LONG).show()
+}.isSuccess

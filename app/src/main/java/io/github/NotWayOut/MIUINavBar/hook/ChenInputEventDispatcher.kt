@@ -7,6 +7,7 @@ import android.view.Choreographer
 import android.view.InputEvent
 import io.github.NotWayOut.MIUINavBar.MainHook
 import java.lang.reflect.Proxy
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * 输入事件监听器。
@@ -17,8 +18,11 @@ import java.lang.reflect.Proxy
  */
 object ChenInputEventDispatcher {
 
-    private val listeners = ArrayList<(InputEvent) -> Unit>()
-    private var inited = false
+    private val listeners = CopyOnWriteArrayList<(InputEvent) -> Unit>()
+    @Volatile private var inited = false
+    private var legacyMonitor: Any? = null
+    private var legacyListener: Any? = null
+    private var legacyListenerClass: Class<*>? = null
     private var mInputEventReceiver: Any? = null
     private var mInputMonitor: Any? = null
 
@@ -27,68 +31,76 @@ object ChenInputEventDispatcher {
     fun isInited(): Boolean = inited
 
     fun init(context: Context, classLoader: ClassLoader) {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "Input monitor requires main looper" }
         if (inited) return
+        try {
+            if (isAboveU) {
+                // Android U 直接注册监听器，因为 fod 监听器丢弃了部分接口
+                val inputEventReceiverCls =
+                    Class.forName(
+                        "com.android.systemui.shared.system.InputChannelCompat\$InputEventReceiver",
+                        false,
+                        classLoader
+                    )
+                val inputEventListenerCls =
+                    Class.forName(
+                        "com.android.systemui.shared.system.InputChannelCompat\$InputEventListener",
+                        false,
+                        classLoader
+                    )
+                val inputManagerGlobalCls =
+                    Class.forName("android.hardware.input.InputManagerGlobal", false, classLoader)
+                val inputManager = inputManagerGlobalCls.getMethod("getInstance").invoke(null)
+                mInputMonitor = inputManager.javaClass.getMethod("monitorGestureInput", String::class.java, Int::class.java)
+                    .invoke(inputManager, "Chen-HomeHandle-Touch", context.display?.displayId ?: 0)
+                val inputChannel = requireNotNull(mInputMonitor!!.javaClass.getMethod("getInputChannel").invoke(mInputMonitor))
+                val looper = context.mainLooper
+                val choreographer = Choreographer.getInstance()
+                val chenListener = Proxy.newProxyInstance(
+                    classLoader,
+                    arrayOf(inputEventListenerCls)
+                ) { proxy, method, args ->
+                    dispatchProxy(proxy, method, args)
+                }
 
-        if (isAboveU) {
-            // Android U 直接注册监听器，因为 fod 监听器丢弃了部分接口
-            val inputEventReceiverCls =
-                Class.forName(
-                    "com.android.systemui.shared.system.InputChannelCompat\$InputEventReceiver",
-                    false,
-                    classLoader
+                mInputEventReceiver = createReceiver(
+                    inputEventReceiverCls,
+                    inputChannel,
+                    looper,
+                    choreographer,
+                    chenListener,
                 )
-            val inputEventListenerCls =
-                Class.forName(
-                    "com.android.systemui.shared.system.InputChannelCompat\$InputEventListener",
-                    false,
-                    classLoader
-                )
-            val inputManagerGlobalCls =
-                Class.forName("android.hardware.input.InputManagerGlobal", false, classLoader)
-            val inputManager = inputManagerGlobalCls.getMethod("getInstance").invoke(null)
-            mInputMonitor = inputManager.javaClass.getMethod("monitorGestureInput", String::class.java, Int::class.java)
-                .invoke(inputManager, "Chen-HomeHandle-Touch", context.display?.displayId)
-            val inputChannel = mInputMonitor!!.javaClass.getMethod("getInputChannel").invoke(mInputMonitor)
-            val looper = context.mainLooper
-            val choreographer = Choreographer.getInstance()
-            val chenListener = Proxy.newProxyInstance(
-                classLoader,
-                arrayOf(inputEventListenerCls)
-            ) { _, _, args ->
-                notifyListeners(args[0] as InputEvent)
+                Log.i(MainHook.TAG, "[ChenInputEventDispatcher] init done on Android U+")
+                inited = true
+                return
             }
 
-            mInputEventReceiver = createReceiver(
-                inputEventReceiverCls,
-                inputChannel,
-                looper,
-                choreographer,
-                chenListener,
-            )
-            Log.i(MainHook.TAG, "[ChenInputEventDispatcher] init done on Android U+")
+            // Android T 使用 fod 触摸监听
+            val miuiGestureListenerClass =
+                Class.forName("com.android.keyguard.fod.MiuiGestureListener", false, classLoader)
+            val miuiGestureMonitorClass =
+                Class.forName("com.android.keyguard.fod.MiuiGestureMonitor", false, classLoader)
+            val chenListener = Proxy.newProxyInstance(
+                classLoader,
+                arrayOf(miuiGestureListenerClass)
+            ) { proxy, method, args ->
+                dispatchProxy(proxy, method, args)
+            }
+            val miuiGestureMonitorInstance = miuiGestureMonitorClass.getMethod("getInstance", Context::class.java)
+                .invoke(null, context)
+            legacyMonitor = miuiGestureMonitorInstance
+            legacyListener = chenListener
+            legacyListenerClass = miuiGestureListenerClass
+            Log.i(MainHook.TAG, "[ChenInputEventDispatcher] init on Android T (Legacy Fod Listener)")
+            miuiGestureMonitorInstance.javaClass
+                .getMethod("registerPointerEventListener", miuiGestureListenerClass)
+                .invoke(miuiGestureMonitorInstance, chenListener)
+
             inited = true
-            return
+        } catch (error: Throwable) {
+            disposeResources()
+            throw error
         }
-
-        // Android T 使用 fod 触摸监听
-        val miuiGestureListenerClass =
-            Class.forName("com.android.keyguard.fod.MiuiGestureListener", false, classLoader)
-        val miuiGestureMonitorClass =
-            Class.forName("com.android.keyguard.fod.MiuiGestureMonitor", false, classLoader)
-        val chenListener = Proxy.newProxyInstance(
-            classLoader,
-            arrayOf(miuiGestureListenerClass)
-        ) { _, _, args ->
-            notifyListeners(args[0] as InputEvent)
-        }
-        val miuiGestureMonitorInstance = miuiGestureMonitorClass.getMethod("getInstance", Context::class.java)
-            .invoke(null, context)
-        Log.i(MainHook.TAG, "[ChenInputEventDispatcher] init on Android T (Legacy Fod Listener)")
-        miuiGestureMonitorInstance.javaClass
-            .getMethod("registerPointerEventListener", miuiGestureListenerClass)
-            .invoke(miuiGestureMonitorInstance, chenListener)
-
-        inited = true
     }
 
     /**
@@ -129,29 +141,68 @@ object ChenInputEventDispatcher {
         return constructor.apply { isAccessible = true }.newInstance(*args)
     }
 
-    fun unregister() {
-        if (isAboveU) {
-            if (mInputMonitor != null) {
-                mInputMonitor!!.javaClass.getMethod("dispose").invoke(mInputMonitor)
+    private fun dispatchProxy(proxy: Any, method: java.lang.reflect.Method, args: Array<out Any?>?): Any? {
+        return when {
+            method.name == "equals" && method.parameterCount == 1 -> proxy === args?.getOrNull(0)
+            method.name == "hashCode" && method.parameterCount == 0 -> System.identityHashCode(proxy)
+            method.name == "toString" && method.parameterCount == 0 -> "ChenHomeHandleInputListener"
+            (method.name == "onInputEvent" || method.name == "onPointerEvent") &&
+                method.parameterCount == 1 && args?.getOrNull(0) is InputEvent -> {
+                notifyListeners(args[0] as InputEvent)
+                null
             }
-            if (mInputEventReceiver != null) {
-                val mReceiver = mInputEventReceiver!!.javaClass.getDeclaredField("mReceiver")
-                    .apply { isAccessible = true }
-                    .get(mInputEventReceiver)
-                mReceiver.javaClass.getMethod("dispose").invoke(mReceiver)
+            else -> HookPolicy.defaultReturn(method.returnType)
+        }
+    }
+
+    fun unregister() {
+        check(Looper.myLooper() == Looper.getMainLooper()) { "Input monitor requires main looper" }
+        disposeResources()
+        listeners.clear()
+    }
+
+    private fun cleanup(block: () -> Unit) {
+        runCatching(block).onFailure { Log.w(MainHook.TAG, "Input monitor cleanup failed", it) }
+    }
+
+    private fun disposeResources() {
+        // Dispose independently: one ROM-specific failure must not leak the other resource.
+        val receiver = mInputEventReceiver
+        val monitor = mInputMonitor
+        val legacy = legacyMonitor
+        val listener = legacyListener
+        val listenerClass = legacyListenerClass
+        mInputEventReceiver = null
+        mInputMonitor = null
+        legacyMonitor = null
+        legacyListener = null
+        legacyListenerClass = null
+        inited = false
+        if (receiver != null) cleanup {
+            val dispose = runCatching { receiver.javaClass.getMethod("dispose") }.getOrNull()
+            if (dispose != null) dispose.invoke(receiver)
+            else {
+                val inner = receiver.javaClass.getDeclaredField("mReceiver")
+                    .apply { isAccessible = true }.get(receiver)
+                inner?.javaClass?.getMethod("dispose")?.invoke(inner)
             }
         }
-        inited = false
+        if (monitor != null) cleanup { monitor.javaClass.getMethod("dispose").invoke(monitor) }
+        if (legacy != null && listener != null && listenerClass != null) cleanup {
+            legacy.javaClass.getMethod("unregisterPointerEventListener", listenerClass).invoke(legacy, listener)
+        }
     }
 
     private fun notifyListeners(inputEvent: InputEvent) {
         for (listener in listeners) {
-            listener.invoke(inputEvent)
+            runCatching { listener(inputEvent) }.onFailure {
+                Log.w(MainHook.TAG, "Input listener failed", it)
+            }
         }
     }
 
     fun registerInputEventListener(listener: (InputEvent) -> Unit) {
-        listeners.add(listener)
+        listeners.addIfAbsent(listener)
     }
 
     fun unregisterInputEventListener(listener: (InputEvent) -> Unit) {

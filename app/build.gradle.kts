@@ -5,18 +5,27 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// 签名配置读取 local.properties（STORE_FILE / STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD），
-// 缺失时 release 退化为 debug 签名
+// All absent/blank preserves debug fallback; partial credentials are a configuration error.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val storeFilePath: String? = localProperties.getProperty("STORE_FILE") ?: System.getenv("STORE_FILE")
-val storePasswordValue: String? =
-    localProperties.getProperty("STORE_PASSWORD") ?: System.getenv("STORE_PASSWORD")
-val keyAliasValue: String? = localProperties.getProperty("KEY_ALIAS") ?: System.getenv("KEY_ALIAS")
-val keyPasswordValue: String? =
-    localProperties.getProperty("KEY_PASSWORD") ?: System.getenv("KEY_PWD")
+fun signingValue(vararg names: String): String? =
+    names.firstNotNullOfOrNull { localProperties.getProperty(it)?.takeUnless(String::isBlank) }
+        ?: names.firstNotNullOfOrNull { System.getenv(it)?.takeUnless(String::isBlank) }
+val storeFilePath = signingValue("STORE_FILE")
+val storePasswordValue = signingValue("STORE_PASSWORD")
+val keyAliasValue = signingValue("KEY_ALIAS")
+val keyPasswordValue = signingValue("KEY_PASSWORD", "KEY_PWD")
+val signingValues = mapOf(
+    "STORE_FILE" to storeFilePath, "STORE_PASSWORD" to storePasswordValue,
+    "KEY_ALIAS" to keyAliasValue, "KEY_PASSWORD (or KEY_PWD)" to keyPasswordValue,
+)
+val hasReleaseSigning = signingValues.values.all { it != null }
+require(signingValues.values.all { it == null } || hasReleaseSigning) {
+    "Incomplete release signing configuration; missing: " +
+        signingValues.filterValues { it == null }.keys.joinToString()
+}
 
 android {
     namespace = "io.github.NotWayOut.MIUINavBar"
@@ -41,11 +50,9 @@ android {
     }
 
     signingConfigs {
-        if (storeFilePath != null && storePasswordValue != null &&
-            keyAliasValue != null && keyPasswordValue != null
-        ) {
+        if (hasReleaseSigning) {
             register("release") {
-                storeFile = file(storeFilePath)
+                storeFile = file(requireNotNull(storeFilePath))
                 storePassword = storePasswordValue
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
@@ -62,7 +69,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles("proguard-rules.pro")
-            signingConfig = if (storeFilePath != null) {
+            signingConfig = if (hasReleaseSigning) {
                 signingConfigs["release"]
             } else {
                 signingConfigs["debug"]
@@ -112,4 +119,5 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }
