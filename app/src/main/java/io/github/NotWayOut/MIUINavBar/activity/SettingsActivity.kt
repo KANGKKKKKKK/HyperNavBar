@@ -18,6 +18,7 @@ import io.github.NotWayOut.MIUINavBar.ui.notifySystemUiConfigChanged
 import io.github.NotWayOut.MIUINavBar.ui.SettingsActions
 import io.github.NotWayOut.MIUINavBar.ui.SettingsApp
 import io.github.NotWayOut.MIUINavBar.utils.BackupUtils
+import io.github.NotWayOut.MIUINavBar.utils.userFacingError
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -59,7 +60,7 @@ class SettingsActivity : ComponentActivity() {
                     getString(if (importing) R.string.restore_success else R.string.backup_success)
                 } else {
                     val prefix = getString(if (importing) R.string.restore_failed else R.string.backup_failed)
-                    "$prefix：${result.exceptionOrNull()?.localizedMessage ?: "未知错误"}"
+                    getString(R.string.error_with_detail, prefix, userFacingError(result.exceptionOrNull()))
                 }
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }

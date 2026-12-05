@@ -2,72 +2,72 @@
 <resources>
 
     <string name="app_name">HyperNavBar</string>
-    <string name="xposed_desc">Animation and immersive support for the HyperOS/MIUI home handle and gesture bar</string>
+    <string name="xposed_desc">Home handle animations and immersive gesture bar for MIUI / HyperOS</string>
 
     <!-- Page titles -->
-    <string name="home_handle_anim_custom_title">Profiles and animation</string>
+    <string name="home_handle_anim_custom_title">States and animations</string>
 
     <!-- Master switch -->
     <string name="chen_home_handle_anim_title">Enable handle enhancements</string>
 
     <!-- Immersive gesture bar -->
-    <string name="chen_home_handle_no_space_title">Immersive Gesture Bar</string>
+    <string name="chen_home_handle_no_space_title">Immersive gesture bar</string>
     <string name="chen_home_handle_no_space_summary">Removes the gesture bar inset; some apps may lay out incorrectly</string>
 
     <!-- Blur material -->
-    <string name="chen_home_handle_blur_effect_title">Blurred handle material</string>
-    <string name="chen_home_handle_blur_effect_summary">Requires system support for advanced materials and that setting enabled</string>
+    <string name="chen_home_handle_blur_effect_title">Home handle blur</string>
+    <string name="chen_home_handle_blur_effect_summary">Requires system support and advanced materials enabled</string>
 
     <!-- Custom animation -->
-    <string name="normal_state_title">Normal</string>
+    <string name="normal_state_title">Default</string>
     <string name="pressed_state_title">Pressed</string>
-    <string name="home_state_title">On Home</string>
-    <string name="home_handle_auto_trans_alphaval_title">Auto transparent degree</string>
-    <string name="home_handle_scale_x_title">Length (X scale)</string>
-    <string name="home_handle_scale_y_title">Thickness (Y scale)</string>
-    <string name="home_handle_offset_x_title">Offset X</string>
-    <string name="home_handle_offset_y_title">Offset Y</string>
-    <string name="home_handle_anim_duration_alpha">Alpha/Blur anim duration</string>
-    <string name="home_handle_anim_duration_scale">Scale anim duration</string>
-    <string name="home_handle_anim_duration_xy">Translation anim duration</string>
-    <string name="home_handle_force_alpha_at_home_title">Force alpha adjustment on home</string>
-    <string name="home_handle_force_alpha_at_home_summary">The transparent animation will adjust alpha instead of the blur level and remove the blur material</string>
+    <string name="home_state_title">Home screen</string>
+    <string name="home_handle_auto_trans_alphaval_title">Transparency</string>
+    <string name="home_handle_scale_x_title">Length</string>
+    <string name="home_handle_scale_y_title">Thickness</string>
+    <string name="home_handle_offset_x_title">Horizontal offset</string>
+    <string name="home_handle_offset_y_title">Vertical offset</string>
+    <string name="home_handle_anim_duration_alpha">Transparency / blur animation</string>
+    <string name="home_handle_anim_duration_scale">Scale animation</string>
+    <string name="home_handle_anim_duration_xy">Movement animation</string>
+    <string name="home_handle_force_alpha_at_home_title">Use transparency on the home screen</string>
+    <string name="home_handle_force_alpha_at_home_summary">Removes blur in the home screen state and uses transparency animation instead</string>
 
     <!-- Common -->
     <string name="ok">OK</string>
     <string name="confirm">Confirm</string>
     <string name="cancel">Cancel</string>
-    <string name="input_value_invalid">Input value invalid!</string>
-    <string name="need_restart_systemui">Use after enabling the module or changing immersive mode</string>
+    <string name="input_value_invalid">Enter a valid value</string>
+    <string name="need_restart_systemui">Restart SystemUI after toggling handle enhancements or the immersive gesture bar</string>
     <string name="restart_systemui">Restart SystemUI</string>
     <string name="restart_systemui_confirm">Restart SystemUI now?</string>
     <string name="hide_launcher_icon">Hide launcher icon</string>
 
     <!-- Backup & restore -->
-    <string name="backup">Save Settings</string>
-    <string name="backup_success">Settings saved successfully!</string>
-    <string name="backup_failed">Failed to save settings!</string>
-    <string name="restore">Restore Settings</string>
-    <string name="restore_success">Settings restored successfully!</string>
-    <string name="restore_failed">Failed to restore settings!</string>
-    <string name="restore_invalid_file">Please select a .json config file!</string>
+    <string name="backup">Back up settings</string>
+    <string name="backup_success">Settings backed up</string>
+    <string name="backup_failed">Backup failed</string>
+    <string name="restore">Restore settings</string>
+    <string name="restore_success">Settings restored</string>
+    <string name="restore_failed">Restore failed</string>
+    <string name="restore_invalid_file">Select a .json settings file</string>
 
     <!-- Framework status -->
-    <string name="framework_ok">Framework service connected</string>
+    <string name="framework_ok">Framework connected</string>
     <string name="framework_ok_tips">%1$s · API %2$d</string>
-    <string name="framework_inactive">Module not activated</string>
-    <string name="framework_inactive_tips">Activate this module in your Xposed manager and check the SystemUI scope</string>
-    <string name="framework_unsupported">Framework version too low</string>
-    <string name="framework_unsupported_tips">This framework API version is unsupported. libxposed API %1$d or later is required.</string>
+    <string name="framework_inactive">Framework disconnected</string>
+    <string name="framework_inactive_tips">Enable the module in LSPosed, check the SystemUI scope, then reopen this app</string>
+    <string name="framework_unsupported">Framework API unavailable</string>
+    <string name="framework_unsupported_tips">Requires libxposed API %1$d or later</string>
     <string name="framework_no_root">Root permission not granted</string>
-    <string name="framework_no_root_tips">Home handle animation works; restarting SystemUI requires root</string>
+    <string name="framework_no_root_tips">Handle features do not require root permission for this app; restarting SystemUI does</string>
     <string name="module_version">Module version: %1$s</string>
-    <string name="restart_failed">Failed to restart SystemUI, please check root permission</string>
+    <string name="restart_failed">Could not restart SystemUI. Check root permission</string>
 
 
     <!-- About -->
     <string name="about_title">About HyperNavBar</string>
-    <string name="about_description">A gesture handle module focused on MIUI / HyperOS. Built on libxposed API 102 and supports API 101 or later.</string>
+    <string name="about_description">Focused on home handle animations and the gesture bar on MIUI / HyperOS. Built with libxposed API 102; minimum API requirement: 101. Compatibility depends on the framework and system version.</string>
     <string name="about_section_developers">Developers</string>
     <string name="about_dev_original_summary">Original MIUI Extra author and creator of its handle animations and drag effect</string>
     <string name="about_section_others">Other</string>
@@ -86,13 +86,13 @@
     <string name="about_copyright">Based on MIUINavBar by NotWayOut and MIUI Extra by Art-Chen. Upstream credits and licenses are preserved.</string>
 
     <string name="preview_title">Handle preview</string>
-    <string name="preview_drag_hint">Drag left or right below. The handle returns when you let go.</string>
-    <string name="preview_enable_hint">Enable handle enhancements and horizontal follow to try dragging here.</string>
-    <string name="preview_style_hint">Preview the size, transparency and offset for this profile.</string>
+    <string name="preview_drag_hint">Drag left or right below. The handle returns on release</string>
+    <string name="preview_enable_hint">Enable handle enhancements and horizontal follow to try dragging here</string>
+    <string name="preview_style_hint">Preview length, thickness, transparency and offset for this state</string>
     <string name="settings_motion">Gesture animations</string>
     <string name="settings_follow_title">Horizontal follow</string>
-    <string name="settings_follow_summary">The handle follows swipes that start on the gesture bar and returns on release.</string>
-    <string name="settings_profiles_summary">Set up the default, pressed and home screen profiles separately</string>
+    <string name="settings_follow_summary">Swipe left or right from the gesture bar. The handle follows your finger and returns on release</string>
+    <string name="settings_profiles_summary">Adjust default, pressed and home screen states separately</string>
     <string name="settings_runtime">Runtime settings</string>
     <string name="settings_config">Configuration</string>
     <string name="about_dev_maintainer_summary">HyperNavBar maintainer · %1$s</string>
@@ -108,7 +108,26 @@
     <string name="settings_slider_range">Enter a value from %1$d to %2$d %3$s</string>
     <string name="settings_slider_input">Value</string>
 
-    <string name="preview_dimensions_system">Shape and proportions from SystemUI dimensions; fitted and bounded to the preview.</string>
-    <string name="preview_dimensions_fallback">SystemUI dimensions unavailable: AOSP 108dp × 4dp fallback illustration, not a device measurement.</string>
-    <string name="settings_connection_required">Framework disconnected: settings, backup and restore are disabled. Displayed values are read-only, not saved to the framework. Connect before editing; old local values will not be migrated automatically.</string>
+    <string name="preview_dimensions_system">Based on SystemUI dimensions and scaled to fit the preview</string>
+    <string name="preview_dimensions_fallback">System dimensions unavailable. Using AOSP 108 dp × 4 dp as an illustration, not a device measurement</string>
+    <string name="settings_connection_required">Framework disconnected. Editing, backup and restore are unavailable. Displayed values are read-only and may not be saved to the framework. Old local settings are not migrated automatically when connected.</string>
+
+    <!-- User-facing error messages -->
+    <string name="error_unknown">Unknown error</string>
+    <string name="error_with_detail">%1$s: %2$s</string>
+    <string name="error_write_unconfirmed">Could not confirm settings were saved. Try again</string>
+    <string name="error_framework_disconnected">Framework disconnected. Settings were not saved. Connect and try again</string>
+    <string name="error_framework_changed">Framework connection changed. Settings were not saved. Try again</string>
+    <string name="error_backup_open_write">Could not open the backup file for writing</string>
+    <string name="error_backup_open_read">Could not open the backup file for reading</string>
+    <string name="error_backup_size">Backup file must not exceed 256 KiB</string>
+    <string name="error_backup_trailing">Extra content after the JSON data</string>
+    <string name="error_backup_format">Unsupported backup format or version</string>
+    <string name="error_backup_group">Settings group in the backup does not match</string>
+    <string name="error_backup_duplicate">Duplicate settings in the backup</string>
+    <string name="error_backup_empty">No recognized settings found</string>
+    <string name="error_backup_root">Backup must be a JSON object or a legacy array</string>
+    <string name="error_backup_incomplete">Required settings are missing from the full backup</string>
+    <string name="error_backup_boolean">Setting %1$s must be a boolean</string>
+    <string name="error_backup_integer">Setting %1$s must be an integer in the range %2$s</string>
 </resources>

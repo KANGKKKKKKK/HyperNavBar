@@ -1,25 +1,55 @@
-# Stability audit remediation
+# 稳定性审查与验证记录
 
-## Changes
+本文记录稳定性修复当时的改动、测试产物和有限真机验证，不代表当前工作树或后续构建已重新验收。预览更新的较早记录见[预览验证记录](preview-validation.md)。
 
-- Central schema preserves existing keys, defaults and ranges. Invalid stored values are safely normalized; recognized invalid imported fields reject the entire document before an editor is created.
-- New versioned snapshots contain all 29 handle settings, including defaults. Legacy MIUI Extra array backups retain sparse-merge semantics. Launcher icon preference is excluded from both imports and snapshots.
-- Document IO and JSON work run off the UI thread, with a 256 KiB byte limit and strict UTF-8 decoding. Successful restore notifies SystemUI even if the initiating Activity was destroyed.
-- Offline settings are explicitly read-only; service-bound edits refuse writes after disconnect rather than falling back to local storage. No automatic local-to-remote overwrite.
-- Alpha animator listeners are cleared on retargeting; effective blur mode consistently controls values and rendering. Unsupported/failed blur falls back to alpha.
-- Module-owned zero alpha/scale no longer automatically blocks press handling. External setter hiding is tracked separately, with reconciliation after external property-animation restoration.
-- Input proxies implement Object methods safely; partial initialization disposes resources. Core hook failures roll back collected handles; optional groups fail independently with diagnostics.
-- UI callbacks are dispatched to the main thread with failure boundaries. Layout rebuild cancels stale animations/tasks; generation checks reject obsolete work.
-- Partial signing configuration reports missing field names without values. KEY_PASSWORD and legacy KEY_PWD are supported.
+## 当时的修复范围
 
-## Verification
+### 配置与备份
 
-Full debug build and JVM tests passed: 27 tests, 0 failures/errors. Independent static review found two additional boundary issues (stale hide latch and restore notification after Activity destruction); both were corrected before the final build.
+- 集中定义配置结构，保留已有配置键、默认值和范围。读取已存储的异常值时安全归一化；导入时若可识别字段无效，则在创建编辑器前拒绝整个文档。
+- 新的版本化完整快照包含全部 29 项小白条设置（含默认值）。旧版 MIUI Extra 数组备份保留稀疏合并语义，只更新其中提供的字段。隐藏桌面图标选项不参与导入或快照导出。
+- 文档读写及 JSON 处理不占用 UI 线程；按实际读取字节限制为 256 KiB，并严格校验 UTF-8。恢复成功后，即使发起操作的 Activity 已销毁，也会通知 SystemUI。
+- 离线设置明确为只读。绑定框架服务的编辑操作在断连后拒绝写入，不回退到本地存储，也不自动用本地值覆盖远程配置。
 
-Final tested APK SHA-256: `af979ab3fe725ab8e45f203d2c79f1304ba778c1050794a91aa621fce8920ae1`.
+### Hook 与界面生命周期
 
-The debug APK was installed in place on the user's K50. SystemUI was restarted (PID 5788 -> 29368); LSPosed logs for the new process confirmed API 102 initialization, HomeHandleHooker installation and input monitor registration. A subsequent rightward horizontal-follow event was logged. The new SystemUI PID remained running during follow-up checks; sampled logs did not show a new module crash.
+- 透明度动画重新指定目标时清理监听器；根据实际生效的模糊模式统一计算参数和渲染。模糊不受支持或应用失败时回退到透明度模式。
+- 模块自身设置的零透明度/零缩放不再自动阻止按下处理。单独跟踪外部 setter 触发的隐藏状态，并在外部属性动画恢复后重新校准。
+- 输入代理安全实现 `Object` 方法；初始化部分失败时释放资源。核心 Hook 失败时回滚已收集的 Hook 句柄，可选 Hook 组独立处理失败并输出诊断。
+- UI 回调切回主线程并隔离异常。布局重建时取消过期动画和任务，通过代次检查拒绝旧任务。
 
-## Limits
+### 构建签名
 
-This is not exhaustive UI/ROM acceptance. API 101, Android T legacy input registration, advanced-material switching, rotation, all zero-size press combinations, SAF lifecycle/disconnect races, and global View-setter hook performance need further runtime coverage. The physical screen was in use by another application, so no additional interactive test sequence was forced. No formal Release was published.
+- 签名配置不完整时报出缺少的字段名，不输出字段值；支持 `KEY_PASSWORD` 和旧名 `KEY_PWD`。
+
+## 当时的验证结果
+
+完整 debug 构建和 JVM 测试通过：**27 项测试，0 项失败或错误**。独立静态审查额外发现两处边界问题：隐藏状态未及时解除、Activity 销毁后恢复配置未通知；两者均在最终构建前修正。
+
+最终受测 APK 的 SHA-256：
+
+```text
+af979ab3fe725ab8e45f203d2c79f1304ba778c1050794a91aa621fce8920ae1
+```
+
+此哈希只标识当时的受测产物，不是后续构建的预期哈希。
+
+### Redmi K50 / API 102 真机记录
+
+- 在用户的 K50 上覆盖安装该 debug APK。
+- 重启 SystemUI，PID 从 `5788` 变为 `29368`。
+- 新进程的 LSPosed 日志确认 API 102 初始化、`HomeHandleHooker` 安装和输入监视器注册。
+- 随后记录到一次向右的横向跟手事件。
+- 后续检查时，新 SystemUI PID 仍在运行；抽样日志未显示新的模块崩溃。
+
+## 验证边界与待覆盖项
+
+这不是完整的界面或跨 ROM 验收。以下项目仍需运行时验证：
+
+- 现代 API 101（仅核对源码兼容性，未实测）。
+- Android T 的旧输入注册路径。
+- 高级材质切换、屏幕旋转、所有零尺寸按下组合。
+- 系统文件选择器（SAF）的生命周期与断连竞态。
+- 全局 View setter Hook 的性能影响。
+
+当时物理屏幕正被其他应用使用，因此没有强行追加交互测试。未发布正式 Release；已安装的测试 APK、构建成功和正式发布是不同状态。

@@ -2,6 +2,7 @@ package io.github.NotWayOut.MIUINavBar.ui
 
 import android.content.Context
 import android.widget.Toast
+import io.github.NotWayOut.MIUINavBar.utils.userFacingError
 import io.github.NotWayOut.MIUINavBar.config.localConfig
 import android.content.Intent
 import android.content.SharedPreferences
@@ -526,5 +527,5 @@ private fun saveSettings(context: Context, write: () -> Boolean): Boolean = runC
     check(App.mService != null) { context.getString(R.string.settings_connection_required) }
     check(write()) { "配置存储未确认写入成功，请重试" }
 }.onFailure {
-    Toast.makeText(context, it.localizedMessage, Toast.LENGTH_LONG).show()
+    Toast.makeText(context, context.userFacingError(it), Toast.LENGTH_LONG).show()
 }.isSuccess

@@ -2,7 +2,7 @@
 <resources>
 
     <string name="app_name">HyperNavBar</string>
-    <string name="xposed_desc">为 HyperOS/MIUI 的小白条与手势栏提供动画与沉浸式支持</string>
+    <string name="xposed_desc">面向 MIUI / HyperOS 的小白条动画与沉浸式手势栏增强</string>
 
     <!-- 页面标题 -->
     <string name="home_handle_anim_custom_title">状态与动画</string>
@@ -16,61 +16,61 @@
 
     <!-- 模糊材质 -->
     <string name="chen_home_handle_blur_effect_title">小白条模糊材质</string>
-    <string name="chen_home_handle_blur_effect_summary">仅在系统支持并开启高级材质时有效</string>
+    <string name="chen_home_handle_blur_effect_summary">需要系统支持并开启高级材质</string>
 
     <!-- 自定义动画 -->
-    <string name="normal_state_title">默认时</string>
-    <string name="pressed_state_title">按下时</string>
-    <string name="home_state_title">在桌面时</string>
-    <string name="home_handle_auto_trans_alphaval_title">自动透明程度</string>
-    <string name="home_handle_scale_x_title">长度（横向缩放）</string>
-    <string name="home_handle_scale_y_title">粗细（纵向缩放）</string>
-    <string name="home_handle_offset_x_title">X轴偏移</string>
-    <string name="home_handle_offset_y_title">Y轴偏移</string>
-    <string name="home_handle_anim_duration_alpha">透明或模糊动画时长</string>
-    <string name="home_handle_anim_duration_scale">缩放动画时长</string>
-    <string name="home_handle_anim_duration_xy">位移动画时长</string>
-    <string name="home_handle_force_alpha_at_home_title">在桌面时强制使用透明度调整</string>
-    <string name="home_handle_force_alpha_at_home_summary">透明动画将调整透明度而不是模糊级别，并将去除模糊材质</string>
+    <string name="normal_state_title">默认</string>
+    <string name="pressed_state_title">按下</string>
+    <string name="home_state_title">桌面</string>
+    <string name="home_handle_auto_trans_alphaval_title">透明程度</string>
+    <string name="home_handle_scale_x_title">长度</string>
+    <string name="home_handle_scale_y_title">粗细</string>
+    <string name="home_handle_offset_x_title">横向偏移</string>
+    <string name="home_handle_offset_y_title">纵向偏移</string>
+    <string name="home_handle_anim_duration_alpha">透明度 / 模糊动画</string>
+    <string name="home_handle_anim_duration_scale">缩放动画</string>
+    <string name="home_handle_anim_duration_xy">位移动画</string>
+    <string name="home_handle_force_alpha_at_home_title">桌面使用透明度调整</string>
+    <string name="home_handle_force_alpha_at_home_summary">在桌面状态下移除模糊材质，改用透明度动画</string>
 
     <!-- 通用 -->
     <string name="ok">确定</string>
     <string name="confirm">确认</string>
     <string name="cancel">取消</string>
-    <string name="input_value_invalid">输入数值无效!</string>
-    <string name="need_restart_systemui">启用模块或切换沉浸模式后使用</string>
+    <string name="input_value_invalid">请输入有效数值</string>
+    <string name="need_restart_systemui">切换小白条增强或沉浸式手势栏后，请重启系统界面</string>
     <string name="restart_systemui">重启系统界面</string>
     <string name="restart_systemui_confirm">确定要重启系统界面吗？</string>
     <string name="hide_launcher_icon">隐藏桌面图标</string>
 
     <!-- 备份恢复 -->
     <string name="backup">备份配置</string>
-    <string name="backup_success">备份配置成功!</string>
-    <string name="backup_failed">备份配置失败!</string>
+    <string name="backup_success">配置已备份</string>
+    <string name="backup_failed">备份失败</string>
     <string name="restore">恢复配置</string>
-    <string name="restore_success">恢复配置成功!</string>
-    <string name="restore_failed">恢复配置失败!</string>
-    <string name="restore_invalid_file">请选择 .json 后缀的配置文件!</string>
+    <string name="restore_success">配置已恢复</string>
+    <string name="restore_failed">恢复失败</string>
+    <string name="restore_invalid_file">请选择 .json 配置文件</string>
 
     <!-- 框架状态 -->
-    <string name="framework_ok">框架服务已连接</string>
+    <string name="framework_ok">框架已连接</string>
     <string name="framework_ok_tips">%1$s · API %2$d</string>
-    <string name="framework_inactive">模块未激活</string>
-    <string name="framework_inactive_tips">请在 Xposed 管理器中激活本模块，并勾选系统界面作用域</string>
-    <string name="framework_unsupported">框架版本过低</string>
-    <string name="framework_unsupported_tips">当前框架 API 版本不受支持，需要 libxposed API %1$d 及以上</string>
+    <string name="framework_inactive">框架未连接</string>
+    <string name="framework_inactive_tips">请在 LSPosed 管理器中启用模块，确认系统界面作用域后重新打开应用</string>
+    <string name="framework_unsupported">框架 API 不可用</string>
+    <string name="framework_unsupported_tips">需要 libxposed API %1$d 或更高版本</string>
     <string name="framework_no_root">未获取 Root 权限</string>
-    <string name="framework_no_root_tips">小白条动画可正常使用，重启系统界面需要 Root 权限</string>
+    <string name="framework_no_root_tips">小白条功能不依赖应用的 Root 授权；重启系统界面需要 Root 权限</string>
     <string name="module_version">模块版本：%1$s</string>
-    <string name="restart_failed">重启系统界面失败，请检查 Root 权限</string>
+    <string name="restart_failed">重启系统界面失败，请检查 Root 授权</string>
 
 
     <!-- 关于 -->
     <string name="about_title">关于 HyperNavBar</string>
-    <string name="about_description">只做小白条。面向 MIUI / HyperOS 的手势栏增强模块，基于 libxposed API 102，最低支持 API 101。</string>
+    <string name="about_description">专注小白条动画与手势栏，面向 MIUI / HyperOS。基于 libxposed API 102，最低 API 要求为 101；实际兼容性取决于框架与系统版本。</string>
     <string name="about_section_developers">开发者</string>
     <string name="about_dev_original_summary">MIUI Extra 原作者，小白条动画与跟手效果的原始实现</string>
-    <string name="about_section_others">其它</string>
+    <string name="about_section_others">其他</string>
     <string name="about_source">源代码</string>
     <string name="about_source_detail">GitHub 仓库</string>
     <string name="about_donate">捐赠</string>
@@ -86,12 +86,12 @@
     <string name="about_copyright">基于 NotWayOut 的 MIUINavBar 和 Art-Chen 的 MIUI Extra，保留上游署名与许可证。</string>
 
     <string name="preview_title">小白条预览</string>
-    <string name="preview_drag_hint">在下方左右拖动，松手后小白条会回到原位。</string>
-    <string name="preview_enable_hint">开启小白条增强和横向跟手后，可以在这里试滑。</string>
-    <string name="preview_style_hint">预览此状态的大小、透明度和偏移。</string>
+    <string name="preview_drag_hint">在下方左右拖动，松手后小白条回位</string>
+    <string name="preview_enable_hint">启用小白条增强和横向跟手后，可在此试滑</string>
+    <string name="preview_style_hint">预览当前状态的长度、粗细、透明度和偏移</string>
     <string name="settings_motion">手势动画</string>
     <string name="settings_follow_title">横向跟手</string>
-    <string name="settings_follow_summary">从手势栏开始左右滑动时，小白条随手指移动，松手回位。</string>
+    <string name="settings_follow_summary">从手势栏左右滑动，小白条跟随手指移动，松手回位</string>
     <string name="settings_profiles_summary">分别调整默认、按下和桌面状态</string>
     <string name="settings_runtime">运行设置</string>
     <string name="settings_config">配置文件</string>
@@ -108,7 +108,26 @@
     <string name="settings_slider_range">可输入 %1$d 至 %2$d %3$s</string>
     <string name="settings_slider_input">数值</string>
 
-    <string name="preview_dimensions_system">形状与比例来自 SystemUI 尺寸资源；适配预览区域，边界内显示。</string>
-    <string name="preview_dimensions_fallback">无法读取 SystemUI 尺寸：使用 AOSP 108dp × 4dp 回退示意，非实机测量。</string>
-    <string name="settings_connection_required">框架未连接：设置、备份和恢复已禁用。当前显示仅供查看，不代表已保存到框架；请连接框架后编辑，不会自动迁移本地旧值。</string>
+    <string name="preview_dimensions_system">按系统界面尺寸资源绘制，并缩放至预览区域内</string>
+    <string name="preview_dimensions_fallback">无法读取系统尺寸，暂用 AOSP 108 dp × 4 dp 示意，并非实机测量</string>
+    <string name="settings_connection_required">框架未连接，暂不可修改设置、备份或恢复。当前数值仅供查看，不代表已保存到框架；连接后不会自动迁移旧本地配置。</string>
+
+    <!-- User-facing error messages -->
+    <string name="error_unknown">未知错误</string>
+    <string name="error_with_detail">%1$s：%2$s</string>
+    <string name="error_write_unconfirmed">未能确认配置已保存，请重试</string>
+    <string name="error_framework_disconnected">框架未连接，设置未保存；请连接后重试</string>
+    <string name="error_framework_changed">框架连接已变化，设置未保存；请重试</string>
+    <string name="error_backup_open_write">无法打开备份文件进行写入</string>
+    <string name="error_backup_open_read">无法打开备份文件进行读取</string>
+    <string name="error_backup_size">备份文件不能超过 256 KiB</string>
+    <string name="error_backup_trailing">JSON 数据末尾有多余内容</string>
+    <string name="error_backup_format">不支持此备份格式或版本</string>
+    <string name="error_backup_group">备份中的配置组不匹配</string>
+    <string name="error_backup_duplicate">备份中有重复配置项</string>
+    <string name="error_backup_empty">未找到可识别的配置项</string>
+    <string name="error_backup_root">备份必须为 JSON 对象或旧版数组格式</string>
+    <string name="error_backup_incomplete">完整备份缺少必需的配置项</string>
+    <string name="error_backup_boolean">配置项 %1$s 必须为布尔值</string>
+    <string name="error_backup_integer">配置项 %1$s 必须为 %2$s 范围内的整数</string>
 </resources>

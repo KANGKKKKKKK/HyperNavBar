@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-// All absent/blank preserves debug fallback; partial credentials are a configuration error.
+// 签名字段全部缺省或为空时使用 debug 签名；仅配置部分字段时报错。
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -39,7 +39,7 @@ android {
         applicationId = "io.github.kangkkkkkkk.hypernavbar"
         minSdk = 31
         targetSdk = 35
-        // 版本号默认值，可通过 -PversionCode=xxx / -PversionName=xxx 或同名环境变量覆盖
+        // 版本号默认值，可通过 -PversionCode / -PversionName 或环境变量 VERSION_CODE / VERSION_NAME 覆盖
         // versionCode 为内部版本号（整数），versionName 为外部展示版本号（字符串）
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull()
             ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
