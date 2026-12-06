@@ -42,9 +42,9 @@ android {
         // 版本号默认值，可通过 -PversionCode / -PversionName 或环境变量 VERSION_CODE / VERSION_NAME 覆盖
         // versionCode 为内部版本号（整数），versionName 为外部展示版本号（字符串）
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull()
-            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 2
+            ?: System.getenv("VERSION_CODE")?.toIntOrNull() ?: 3
         versionName = (project.findProperty("versionName") as String?)
-            ?: System.getenv("VERSION_NAME") ?: "0.2.0"
+            ?: System.getenv("VERSION_NAME") ?: "0.2.1"
         val buildTime = System.currentTimeMillis()
         buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }

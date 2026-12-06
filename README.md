@@ -1,57 +1,144 @@
-# HyperNavBar
+<h1 align="center">HyperNavBar</h1>
 
-只做小白条。HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，可调整小白条的外观和动画，不包含 MIUI Extra 的其他功能。
+<p align="center">
+  <strong>只做小白条。</strong><br>
+  为 MIUI / HyperOS 定制小白条的外观与动画，让它跟上你的手势。
+</p>
 
-仅独立维护 [api102 分支](https://github.com/KANGKKKKKKK/HyperNavBar/tree/api102)，不自动同步或跟随上游；保留原作者署名与许可证。目前没有正式 Release，构建 APK 不等于发布版本。
+<p align="center">横向跟手 · 三态动画 · 交互预览 · 沉浸式手势栏</p>
 
-## 兼容性与验证范围
+<p align="center">
+  <a href="#兼容说明"><img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="最低安装版本：Android 12"></a>
+  <a href="#兼容说明"><img src="https://img.shields.io/badge/MIUI-HyperOS-FF6900?style=for-the-badge" alt="适配目标：MIUI / HyperOS"></a>
+  <a href="#兼容说明"><img src="https://img.shields.io/badge/libxposed-API%20102-8B5CF6?style=for-the-badge" alt="基于现代 libxposed API 102"></a>
+</p>
 
-- 以现代 **libxposed API 102** 编译，最低声明支持现代 API 101；不支持 legacy Xposed。API 101 仅核对了源码兼容性，尚未在对应框架上实测。
-- 适配目标是兼容的 MIUI / HyperOS 系统界面（SystemUI），不是所有 Android ROM。应用最低安装版本为 Android 12（API 31），不代表该版本的 ROM 均已适配。
-- 已有 Redmi K50（`rubens`）/ HyperOS 2 / Android 14 / LSPosed API 102 的有限验证记录：模块加载、重启后的 Hook 安装与一次横向跟手事件。它们不是对所有功能、ROM 或后续构建的验收。
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-2563EB?style=for-the-badge" alt="许可证：GNU AGPL-3.0"></a>
+  <a href="https://github.com/KANGKKKKKKK/HyperNavBar/stargazers"><img src="https://img.shields.io/github/stars/KANGKKKKKKK/HyperNavBar?style=for-the-badge&amp;label=Stars&amp;color=EAB308" alt="GitHub Star 数"></a>
+</p>
 
-详细证据与未覆盖项见[预览验证记录](docs/preview-validation.md)和[稳定性验证记录](docs/stability-validation.md)。
+<p align="center">
+  <a href="#功能亮点">功能亮点</a> ·
+  <a href="#安装与启用"><strong>安装与启用</strong></a> ·
+  <a href="#日常配置">日常配置</a> ·
+  <a href="#兼容说明">兼容说明</a> ·
+  <a href="#开发与构建">源码构建</a> ·
+  <a href="https://github.com/KANGKKKKKKK/HyperNavBar/issues">问题反馈</a>
+</p>
 
-## 功能
+---
 
-- **横向跟手**：从底部手势栏开始左右滑动时，小白条会跟着手指移动；松手或手势取消后回到当前状态的设定位置。默认开启，可独立关闭；不拦截系统手势，也不会扩大手势栏的占位。
-- **三组状态**：分别设置「默认」「按下」「桌面」的透明程度、长度、粗细、横向与纵向偏移及动画时长。支持滑块和精确数字输入，设置页提供可拖动的预览。
-- **沉浸与模糊**：可选取消手势栏占位或使用系统高级材质。沉浸可能影响应用布局；模糊依赖 ROM 和系统设置。未移植上游会扩大导航栏的实验性增强模式。
-- **配置迁移**：「模块管理」支持 JSON 备份和恢复，也可导入 MIUI Extra / MIUINavBar 备份中的兼容小白条设置。
+## 功能亮点
 
-## 安装与使用
+HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注小白条体验，不包含 MIUI Extra 的其他系统修改。
 
-1. 使用全面屏手势，在支持现代 libxposed API 的 LSPosed 框架中启用 HyperNavBar；版本要求及实测边界见上文。固定作用域为 `com.android.systemui`。
-2. HyperNavBar 可与 MIUI Extra、MIUINavBar 并存安装，但不要让多个小白条模块同时作用于 SystemUI。迁移前先从旧模块导出 JSON。
-3. 连接框架后，打开「启用小白条增强」，然后重启系统界面或重启手机。横向跟手与动画参数可在模块加载后调整；切换总开关或沉浸模式后建议再次重启系统界面。应用本身仅在使用重启按钮时请求 Root。
+| 功能 | 可以做什么 |
+| --- | --- |
+| **横向跟手** | 从底部手势栏左右滑动，小白条随手指移动，松手后回位。可独立开关，不拦截系统导航手势。 |
+| **三组独立状态** | 分别设置「默认」「按下」「桌面」的透明程度、长度、粗细、横纵偏移，以及透明度 / 模糊、缩放、位移动画的时长。 |
+| **交互预览** | 在首页体验按下、左右拖动与上滑「桌面」演示；状态设置页同步预览外观变化，支持滑块与精确数字输入。 |
+| **沉浸与材质** | 可取消手势栏占位，或启用系统高级材质的模糊效果；桌面状态可单独改用透明度调整。 |
+| **配置管理** | 备份、恢复 JSON 配置，迁移旧模块的小白条设置；集中管理桌面图标显示与系统界面重启。 |
 
-### 配置与备份
+## 安装与启用
 
-- 框架未连接时，设置处于**离线只读**状态；本地旧值不会自动覆盖框架配置。断开连接后不能继续保存设置，备份和恢复也需要先连接框架。
-- 在「模块管理 → 恢复配置」选择 UTF-8 编码的 `.json` 文件，大小不得超过 **256 KiB**。程序先校验整个文档，再写入配置；可识别字段的类型或范围不合法时，拒绝整份导入。
-- **新格式是完整快照**：包含全部 29 项小白条设置（含默认值），恢复时覆盖这些设置。
-- **旧格式按稀疏合并恢复**：兼容的 MIUI Extra / MIUINavBar 数组备份仅覆盖其中提供的小白条字段，未提供的设置保持不变。
-- 两种格式均不导入「隐藏桌面图标」选项；新快照也不导出该选项。其他不相关配置不会被清空。
+1. **安装 APK。** 从 [Releases](https://github.com/KANGKKKKKKK/HyperNavBar/releases/latest) 下载 `HyperNavBar-*.apk`，不要选 `Source code`；也可按下方[源码构建](#开发与构建)说明自行构建。更新同包名应用时，需要保持签名一致。
+2. **在 LSPosed 中启用。** 使用支持[现代 libxposed API](#兼容说明)的框架，启用 HyperNavBar，确认固定作用域为「系统界面」`com.android.systemui`。
+3. **打开小白条增强。** 重新打开应用，确认框架已连接，再打开「启用小白条增强」。总开关默认关闭，横向跟手默认开启。
+4. **重启并开始调整。** 在「模块管理」中重启系统界面，或直接重启手机。随后进入「状态与动画」，分别调整三组状态。
 
-## 构建
+从 MIUI Extra / MIUINavBar 迁移时，先在旧模块导出 JSON，再停用其小白条功能或相应作用域。应用可以并存安装，但**不要让多个小白条模块同时作用于 SystemUI**。
 
-构建需要 Android SDK 37.2 和 Build Tools 37.0.0；本项目曾使用 JDK 25 构建，最近的 Debug 构建与单元测试使用 JDK 21。Gradle Wrapper 使用 Gradle 9.6.0，首次构建需要下载相应工具与依赖。
+## 日常配置
+
+- **首页**：开关横向跟手、沉浸式手势栏和模糊材质。启用增强后，在预览区按住模拟「按下」，左右拖动体验跟手，上滑松手模拟「桌面」，随后自动回到「默认」。预览不会触发真实系统导航，也不会改变配置。
+- **状态与动画**：调整外观和过渡时长。拖动滑块时立即更新预览，松手后保存；点按条目可输入精确数值。
+- **模块管理**：备份与恢复配置、隐藏桌面图标、重启系统界面，以及查看项目信息。
+
+**切换总开关或沉浸式手势栏后，请重启系统界面。** 框架未连接时，设置仅供查看，不能保存、备份或恢复；本地旧值不会自动覆盖框架配置。
+
+### 备份与迁移
+
+在「模块管理 → 备份配置 / 恢复配置」中操作。HyperNavBar 备份可完整恢复小白条设置，也支持导入 MIUI Extra / MIUINavBar 兼容备份中的小白条配置。
+
+<details>
+<summary>备份格式与导入规则</summary>
+
+- 文件须为 UTF-8 编码的 `.json`，大小不超过 **256 KiB**；备份和恢复均需连接框架。
+- **HyperNavBar 快照**包含全部 29 项小白条设置及默认值，恢复时完整覆盖这些设置。
+- **兼容的旧版数组备份**只覆盖文件中提供的小白条字段，未提供的设置保持不变。
+- 两种格式都不导入「隐藏桌面图标」，新快照也不导出该选项；其他不相关配置不会被清空。
+- 导入前校验整个文档；可识别字段的类型或范围不合法时，拒绝整份导入。
+
+</details>
+
+## 兼容说明
+
+| 项目 | 要求与说明 |
+| --- | --- |
+| 系统 | Android 12 及以上，且使用兼容的 MIUI / HyperOS SystemUI。最低安装版本不等于 ROM 适配范围，本项目不是通用 Android ROM 模块。 |
+| 框架 | 以现代 **libxposed API 102** 编译，最低声明支持现代 API 101；API 101 尚未实测，**不支持 legacy Xposed**。 |
+| 导航与桌面 | 使用全面屏手势。「桌面」状态按小米桌面 `com.miui.home` 识别，不保证第三方桌面有同等效果。 |
+| 沉浸与模糊 | 去占位和模糊材质仅在设备默认朝向（rotation 0）启用。模糊需 ROM 支持并开启高级材质，不可用或应用失败时回退到透明度；沉浸可能影响部分应用布局。 |
+
+横向跟手本身不会扩大手势栏占位；本项目也未移植上游会扩大导航栏的实验性增强模式。
+
+<details>
+<summary>框架连接、Root 授权与预览效果</summary>
+
+- **连接不等于加载。** 「框架已连接」表示设置应用连接到了框架服务。安装或更新模块后，仍需重启系统界面，让新进程加载当前 APK。
+- **Root 用于重启按钮。** 小白条 Hook 由 LSPosed 加载，不依赖给 HyperNavBar 应用单独授予 Root。当前状态卡会在框架连接且 API 满足要求后检测 Root，可能弹出授权请求；未授权时可自行重启手机。
+- **预览是效果演示。** 预览按 SystemUI 尺寸资源缩放；读取失败时提示使用 AOSP 108 dp × 4 dp 示意尺寸。预览不代表模块已在系统界面中生效。
+
+</details>
+
+已有 Redmi K50 / HyperOS 2 / Android 14 / LSPosed API 102 的有限真机记录。具体范围见[预览验证](docs/preview-validation.md)与[稳定性验证](docs/stability-validation.md)，不代表所有功能、ROM 或后续构建均已验收。
+
+## 开发与构建
+
+本项目独立维护 [api102 分支](https://github.com/KANGKKKKKKK/HyperNavBar/tree/api102)，不自动同步上游。安装包名为 `io.github.kangkkkkkkk.hypernavbar`，源码命名空间沿用上游。
+
+<details>
+<summary>构建 APK、运行测试与配置签名</summary>
+
+准备 JDK 21、Android SDK **37.2** 和 Build Tools **37.0.0**。仓库自带 Gradle **9.6.0** Wrapper，首次构建需要下载工具与依赖。在仓库根目录运行：
 
 ```sh
+# 单元测试与 Debug APK
 sh ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+# Release 构建类型；签名规则见下方
 sh ./gradlew :app:assembleRelease
 ```
 
-- 版本号：通过 `-PversionCode`、`-PversionName` 覆盖默认值，也可设置环境变量 `VERSION_CODE`、`VERSION_NAME`；Gradle 项目属性优先。
-- 签名：在本地 `local.properties` 或环境变量中配置 `STORE_FILE`、`STORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`（兼容旧名 `KEY_PWD`）。本地属性优先；密钥库类型为 PKCS12。不要把签名凭据提交到仓库。
-- 签名字段全部未配置时，Release 构建使用 debug 签名；仅配置部分字段会报错。因此 `assembleRelease` 成功并不代表完成正式签名或发布。
-- 独立包名为 `io.github.kangkkkkkkk.hypernavbar`；覆盖安装同一包名需要相同签名。源码命名空间沿用上游，与安装包名不同。
+APK 输出目录为 `app/build/outputs/apk/`。版本号可用 `-PversionCode`、`-PversionName` 或环境变量 `VERSION_CODE`、`VERSION_NAME` 覆盖，Gradle 项目属性优先。
 
-## 开发者与致谢
+Release 签名可在本地 `local.properties` 或环境变量中配置，本地属性优先：
+
+| 字段 | 用途 |
+| --- | --- |
+| `STORE_FILE` | PKCS12 密钥库路径 |
+| `STORE_PASSWORD` | 密钥库密码 |
+| `KEY_ALIAS` | 签名密钥别名 |
+| `KEY_PASSWORD` | 密钥密码，兼容旧名 `KEY_PWD` |
+
+签名字段全部未配置时，Release 构建使用 **debug 签名**；仅配置部分字段会报错。对外分发前请配置自己的签名，并保持后续更新使用同一密钥。不要将签名凭据提交到仓库。
+
+</details>
+
+反馈问题请前往 [Issues](https://github.com/KANGKKKKKKK/HyperNavBar/issues)，附上设备型号、Android / ROM 版本、框架与 API 版本、模块版本和复现步骤；分享日志或截图前请移除个人信息。提交修复时，请一并说明验证方式与兼容范围。
+
+## 来源与致谢
+
+HyperNavBar 基于 [NotWayOut 的 MIUINavBar](https://github.com/NotWayOut/MIUINavBar-by-MIUI-Extra) 独立维护，小白条实现源自 [Art-Chen 的 MIUI Extra](https://github.com/Art-Chen/MIUI-Extra-YukiAPI)。
 
 - **[Ruin](https://github.com/KANGKKKKKKK)** — HyperNavBar 的当前维护者。
-- **[NotWayOut](https://github.com/NotWayOut)** — [MIUINavBar](https://github.com/NotWayOut/MIUINavBar-by-MIUI-Extra) 作者，提取小白条功能并将其移植至 libxposed 和 miuix。
-- **[Art-Chen](https://github.com/Art-Chen)** — [MIUI Extra](https://github.com/Art-Chen/MIUI-Extra-YukiAPI) 原作者，小白条动画、跟手效果和沉浸式手势栏的原始实现来自该项目。[支持原作者](https://afdian.com/a/art_chen)。
-- 感谢 [libxposed](https://github.com/libxposed)、[LSPosed](https://github.com/LSPosed/LSPosed)、[miuix](https://github.com/compose-miuix-ui/miuix)、[YukiHookAPI](https://github.com/HighCapable/YukiHookAPI)、[XiaomiHelper](https://github.com/HowieHChen/XiaomiHelper) 和 [AOSP](https://source.android.com/)。
+- **[NotWayOut](https://github.com/NotWayOut)** — 提取小白条功能，并迁移至 libxposed 和 miuix。
+- **[Art-Chen](https://github.com/Art-Chen)** — 小白条动画、跟手效果与沉浸式手势栏的原始实现作者。[支持原作者](https://afdian.com/a/art_chen)。
 
-按上游的 [GNU AGPL-3.0 许可证](LICENSE) 分发。下游修改和分发应保留相关署名与许可，并按许可证提供对应源码。
+感谢 [libxposed](https://github.com/libxposed)、[LSPosed](https://github.com/LSPosed/LSPosed)、[miuix](https://github.com/compose-miuix-ui/miuix)、[YukiHookAPI](https://github.com/HighCapable/YukiHookAPI)、[XiaomiHelper](https://github.com/HowieHChen/XiaomiHelper) 与 [AOSP](https://source.android.com/)。
+
+## 许可证
+
+沿用上游的 [GNU AGPL-3.0 许可证](LICENSE)。修改和分发时，请保留相关署名与许可，并按许可证提供对应源码。

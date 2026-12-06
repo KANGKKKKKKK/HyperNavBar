@@ -67,27 +67,29 @@
 
     <!-- About -->
     <string name="about_title">About HyperNavBar</string>
-    <string name="about_description">Focused on home handle animations and the gesture bar on MIUI / HyperOS. Built with libxposed API 102; minimum API requirement: 101. Compatibility depends on the framework and system version.</string>
-    <string name="about_section_developers">Developers</string>
+    <string name="about_description">Customize the home handle and gesture animations on MIUI / HyperOS. Set separate default, pressed and home screen styles, adjust size, opacity and position, and try finger-following motion in the preview.</string>
+    <string name="about_section_developers">Development and maintenance</string>
     <string name="about_dev_original_summary">Original MIUI Extra author and creator of its handle animations and drag effect</string>
-    <string name="about_section_others">Other</string>
+    <string name="about_section_others">Project and license</string>
     <string name="about_source">Source code</string>
-    <string name="about_source_detail">GitHub repository</string>
-    <string name="about_donate">Donate</string>
-    <string name="about_donate_detail">Buy the original author a coffee</string>
+    <string name="about_source_detail">Source code, usage guide and commit history</string>
     <string name="about_license">License</string>
     <string name="about_license_detail">GNU AGPL-3.0-only</string>
-    <string name="about_section_references">References</string>
+    <string name="about_section_references">Open-source acknowledgements</string>
     <string name="about_ref_upstream">Original home handle implementation</string>
-    <string name="about_ref_libxposed">Native hook API and examples</string>
-    <string name="about_ref_miuix">Compose Multiplatform style UI component library</string>
+    <string name="about_ref_libxposed">Module hook API and framework connection service</string>
+    <string name="about_ref_miuix">Settings UI and interaction components</string>
     <string name="about_ref_yukihook">Hook framework of the original project, migration reference</string>
     <string name="about_ref_xiaomihelper">About page reference</string>
-    <string name="about_copyright">Based on MIUINavBar by NotWayOut and MIUI Extra by Art-Chen. Upstream credits and licenses are preserved.</string>
+    <string name="about_copyright">HyperNavBar is independently maintained from MIUINavBar by NotWayOut, with the home handle implementation originating in MIUI Extra by Art-Chen. Licensed under GNU AGPL-3.0-only, with upstream credits and licenses preserved.</string>
 
     <string name="preview_title">Handle preview</string>
     <string name="preview_drag_hint">Drag left or right below. The handle returns on release</string>
-    <string name="preview_enable_hint">Enable handle enhancements and horizontal follow to try dragging here</string>
+    <string name="preview_enable_hint">Enable handle enhancements to try pressing and swiping up below</string>
+    <string name="preview_gesture_hint">Press in the area below to preview Pressed. Swipe upward, then release to preview Home screen. After its animation and a brief hold, it returns to Default. This demo never opens the real home screen</string>
+    <string name="preview_current_state">Demo state: %1$s</string>
+    <string name="preview_follow_on">Horizontal follow is on. Tap or drag sideways, then release to return to Default</string>
+    <string name="preview_follow_off">Horizontal follow is off; press and swipe-up demos still work</string>
     <string name="preview_style_hint">Preview length, thickness, transparency and offset for this state</string>
     <string name="settings_motion">Gesture animations</string>
     <string name="settings_follow_title">Horizontal follow</string>
@@ -108,7 +110,6 @@
     <string name="settings_slider_range">Enter a value from %1$d to %2$d %3$s</string>
     <string name="settings_slider_input">Value</string>
 
-    <string name="preview_dimensions_system">Based on SystemUI dimensions and scaled to fit the preview</string>
     <string name="preview_dimensions_fallback">System dimensions unavailable. Using AOSP 108 dp × 4 dp as an illustration, not a device measurement</string>
     <string name="settings_connection_required">Framework disconnected. Editing, backup and restore are unavailable. Displayed values are read-only and may not be saved to the framework. Old local settings are not migrated automatically when connected.</string>
 

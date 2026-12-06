@@ -28,12 +28,22 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
     val version = PrefsState.version.intValue
     val masterEnabled = remember(prefs, version) { prefs.getBoolean(KEY_HOME_HANDLE_ANIM, false) }
     val followsFinger = remember(prefs, version) { !prefs.getBoolean(KEY_HOME_HANDLE_DISABLE_MOVE_EVENT, false) }
-    val preview = remember(prefs, version) { HomeHandleSettings.from(prefs, HomeHandleState.NORMAL) }
+    val profiles = remember(prefs, version) {
+        HomePreviewProfiles(
+            normal = HomeHandleSettings.from(prefs, HomeHandleState.NORMAL),
+            pressed = HomeHandleSettings.from(prefs, HomeHandleState.PRESSED),
+            home = HomeHandleSettings.from(prefs, HomeHandleState.HOME),
+        )
+    }
+    val preview = remember(profiles) { HomePreviewMotion(profiles) }
 
     SettingsScaffold(
         title = stringResource(R.string.app_name),
         actions = {
-            IconButton(onClick = onNavigateToTools) {
+            IconButton(onClick = {
+                preview.stop() // Cancel before AnimatedContent keeps the outgoing page alive.
+                onNavigateToTools()
+            }) {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_settings_tools),
                     contentDescription = stringResource(R.string.settings_module_tools),
@@ -41,7 +51,10 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
             }
         },
     ) {
-        item(key = "preview") { GesturePreview(preview, canDrag = masterEnabled && followsFinger, home = true) }
+        item(key = "framework") { FrameworkStatusCard() }
+        item(key = "preview") {
+            GesturePreview(preview, enabled = masterEnabled, followsFinger = followsFinger)
+        }
         item(key = "motion") {
             SettingsGroup(stringResource(R.string.settings_motion)) {
                 SwitchRow(
@@ -61,7 +74,10 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
                     title = stringResource(R.string.home_handle_anim_custom_title),
                     summary = stringResource(R.string.settings_profiles_summary),
                     enabled = masterEnabled,
-                    onClick = onNavigateToCustomAnim,
+                    onClick = {
+                        preview.stop()
+                        onNavigateToCustomAnim()
+                    },
                 )
             }
         }
@@ -82,7 +98,6 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
                 )
             }
         }
-        item(key = "framework") { FrameworkStatusCard() }
     }
 }
 

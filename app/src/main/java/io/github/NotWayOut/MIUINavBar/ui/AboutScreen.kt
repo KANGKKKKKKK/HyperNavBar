@@ -1,16 +1,13 @@
 package io.github.NotWayOut.MIUINavBar.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -96,13 +93,6 @@ fun AboutScreen(onBack: () -> Unit) {
                     summary = stringResource(R.string.about_releases_detail),
                     uriHandler = uriHandler,
                     url = "$REPO_URL/releases",
-                )
-                SettingsDivider()
-                AboutLinkRow(
-                    title = stringResource(R.string.about_donate),
-                    summary = stringResource(R.string.about_donate_detail),
-                    uriHandler = uriHandler,
-                    url = "https://afdian.com/a/art_chen",
                 )
                 SettingsDivider()
                 AboutLinkRow(
