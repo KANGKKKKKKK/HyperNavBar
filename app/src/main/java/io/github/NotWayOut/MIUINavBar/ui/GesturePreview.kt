@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -290,23 +294,72 @@ private fun PreviewCard(
                 }
             }
             if (homeMotion != null) {
-                // Standard buttons provide focus, keyboard and accessibility actions. A column
-                // also remains usable with large fonts, narrow split-screen and translated labels.
-                Column(Modifier.fillMaxWidth()) {
-                    TextButton(stringResource(R.string.preview_demo_pressed),
-                        onClick = { homeMotion.demo(HomeHandleState.PRESSED, scope) },
-                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
-                    TextButton(stringResource(R.string.preview_demo_home),
-                        onClick = { homeMotion.demo(HomeHandleState.HOME, scope) },
-                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
-                    TextButton(stringResource(R.string.preview_demo_reset),
-                        onClick = { homeMotion.stop() },
-                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
-                }
+                PreviewDemoActions(homeMotion, scope, enabled = enabled && resumed)
             }
         }
     }
 }
+
+/** Compact on phones; measure translated/scaled labels before choosing the accessible fallback. */
+@Composable
+private fun PreviewDemoActions(motion: HomePreviewMotion, scope: CoroutineScope, enabled: Boolean) {
+    val labels = listOf(
+        stringResource(R.string.preview_demo_pressed),
+        stringResource(R.string.preview_demo_home),
+        stringResource(R.string.preview_demo_reset),
+    )
+    val style = MiuixTheme.textStyles.footnote1.copy(textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val gap = 8.dp
+    val horizontalPadding = 12.dp
+    val widestLabelPx = labels.maxOf {
+        measurer.measure(it, style = style, softWrap = false, maxLines = 1).size.width
+    }
+    val buttonWidthPx = maxOf(
+        with(density) { 58.dp.roundToPx() },
+        widestLabelPx + with(density) { horizontalPadding.roundToPx() } * 2,
+    )
+    // Keep real buttons (focus, keyboard and TalkBack) and the original preview state machine.
+    val button: @Composable (Int, Modifier) -> Unit = { index, modifier ->
+        TextButton(
+            text = labels[index],
+            onClick = {
+                when (index) {
+                    0 -> motion.demo(HomeHandleState.PRESSED, scope)
+                    1 -> motion.demo(HomeHandleState.HOME, scope)
+                    else -> motion.stop()
+                }
+            },
+            enabled = enabled,
+            modifier = modifier,
+            textStyle = style,
+            minHeight = 48.dp,
+            cornerRadius = 12.dp,
+            insideMargin = PaddingValues(horizontal = horizontalPadding, vertical = 10.dp),
+        )
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val fitsInRow = previewActionsFitInRow(
+            availableWidthPx = constraints.maxWidth,
+            buttonWidthPx = buttonWidthPx,
+            gapPx = with(density) { gap.roundToPx() },
+        )
+        if (fitsInRow) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                labels.indices.forEach { button(it, Modifier.weight(1f)) }
+            }
+        } else {
+            // Do not squeeze or ellipsize large text; buttons can grow vertically as needed.
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                labels.indices.forEach { button(it, Modifier.fillMaxWidth()) }
+            }
+        }
+    }
+}
+
+internal fun previewActionsFitInRow(availableWidthPx: Int, buttonWidthPx: Int, gapPx: Int): Boolean =
+    availableWidthPx.toLong() >= buttonWidthPx.toLong() * 3 + gapPx.toLong() * 2
 
 internal data class HomePreviewProfiles(
     val normal: HomeHandleSettings,
