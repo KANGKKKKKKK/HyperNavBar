@@ -137,7 +137,7 @@ sh ./gradlew :app:assembleRelease -PallowDebugReleaseSigning=true
 ```sh
 python3 scripts/check_apk.py app/build/outputs/apk/release/app-release.apk \
   --application-id io.github.kangkkkkkkk.hypernavbar \
-  --version-code 3 --version-name 0.2.1 --min-sdk 31 --target-sdk 35 \
+  --version-code 4 --version-name 0.2.2 --min-sdk 31 --target-sdk 35 \
   --expected-cert-sha256 0b656bfc9e415b6d78453bdee30db17ab64d6cdcb9a4329393f5dd7ac6639c39
 ```
 

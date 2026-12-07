@@ -109,6 +109,7 @@ class HomeHandleHooker(
     private var useMiBlur = false
     private data class HandleColors(val dark: Int, val light: Int, var intensity: Float)
     private val handleColors = WeakHashMap<View, HandleColors>()
+    private val handleIntensityCache = HandleIntensityCache()
     private var orientation = 0
     private var forceAlphaAtHome = false
     private var noSpace = false
@@ -842,8 +843,9 @@ class HomeHandleHooker(
         val colors = handleColors[mHomeHandle] ?: return
         safely {
             applyHandleColors(mHomeHandle, colors)
-            // Some ROMs skip repainting when intensity is unchanged. Invalidate that cache first.
-            findFieldCompat(mHomeHandle.javaClass, "mDarkIntensity").setFloat(mHomeHandle, Float.NaN)
+            // Some ROMs cache intensity; others repaint from their Paint and have no such field.
+            // A missing or incompatible optional cache must never skip the actual color setter.
+            handleIntensityCache.invalidate(mHomeHandle)
             findMethodCompat(mHomeHandle.javaClass, "setDarkIntensity", java.lang.Float.TYPE)
                 .invoke(mHomeHandle, colors.intensity)
         }
