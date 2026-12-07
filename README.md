@@ -53,7 +53,8 @@ HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注�
 ## 日常配置
 
 - **首页**：开关横向跟手、沉浸式手势栏和模糊材质。启用增强后，在预览区按住模拟「按下」，左右拖动体验跟手，上滑松手模拟「桌面」，随后自动回到「默认」。预览不会触发真实系统导航，也不会改变配置。
-- **状态与动画**：调整外观和过渡时长。拖动滑块时立即更新预览，松手后保存；点按条目可输入精确数值。
+- **状态与动画**：调整外观和过渡时长。拖动滑块时立即更新预览，松手后保存；点按条目可输入精确数值。配置的毫秒数直接作为动画时长，返回默认态不再暗中乘二；预览与 Hook 共用时长和曲线策略。
+- **辅助操作**：首页提供「演示按下／演示桌面／复位预览」按钮，支持键盘和无障碍操作。启用模糊时会注明预览仅演示透明度，不模拟 ROM 的真实模糊材质。
 - **模块管理**：备份与恢复配置、隐藏桌面图标、重启系统界面，以及查看项目信息。
 
 **切换总开关或沉浸式手势栏后，请重启系统界面。** 框架未连接时，设置仅供查看，不能保存、备份或恢复；本地旧值不会自动覆盖框架配置。
@@ -79,7 +80,7 @@ HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注�
 | --- | --- |
 | 系统 | Android 12 及以上，且使用兼容的 MIUI / HyperOS SystemUI。最低安装版本不等于 ROM 适配范围，本项目不是通用 Android ROM 模块。 |
 | 框架 | 以现代 **libxposed API 102** 编译，最低声明支持现代 API 101；API 101 尚未实测，**不支持 legacy Xposed**。 |
-| 导航与桌面 | 使用全面屏手势。「桌面」状态按小米桌面 `com.miui.home` 识别，不保证第三方桌面有同等效果。 |
+| 导航与桌面 | 仅增强主屏的全面屏手势；副屏／虚拟屏导航栏保持原样，切换三键导航时不覆盖系统栏高度。「桌面」状态按小米桌面 `com.miui.home` 识别，不保证第三方桌面有同等效果。 |
 | 沉浸与模糊 | 去占位和模糊材质仅在设备默认朝向（rotation 0）启用。模糊需 ROM 支持并开启高级材质，不可用或应用失败时回退到透明度；沉浸可能影响部分应用布局。 |
 
 横向跟手本身不会扩大手势栏占位；本项目也未移植上游会扩大导航栏的实验性增强模式。
@@ -93,7 +94,7 @@ HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注�
 
 </details>
 
-已有 Redmi K50 / HyperOS 2 / Android 14 / LSPosed API 102 的有限真机记录。具体范围见[预览验证](docs/preview-validation.md)与[稳定性验证](docs/stability-validation.md)，不代表所有功能、ROM 或后续构建均已验收。
+已有 Redmi K50 / HyperOS 2 / Android 14 / LSPosed API 102 的有限真机记录。具体范围见[预览验证](docs/preview-validation.md)、[历史稳定性验证](docs/stability-validation.md)及[本轮审查修复验证](docs/review-validation.md)，不代表所有功能、ROM 或后续构建均已验收。
 
 ## 开发与构建
 
@@ -123,7 +124,24 @@ Release 签名可在本地 `local.properties` 或环境变量中配置，本地�
 | `KEY_ALIAS` | 签名密钥别名 |
 | `KEY_PASSWORD` | 密钥密码，兼容旧名 `KEY_PWD` |
 
-签名字段全部未配置时，Release 构建使用 **debug 签名**；仅配置部分字段会报错。对外分发前请配置自己的签名，并保持后续更新使用同一密钥。不要将签名凭据提交到仓库。
+Release APK/AAB 必须配置完整签名；未配置或仅配置部分字段时，产物任务会失败，不再隐式使用 debug 签名。Debug 构建、单元测试和 lint 不需要正式签名。仅用于本地或 CI 的压缩测试包，可以显式运行：
+
+```sh
+sh ./gradlew :app:assembleRelease -PallowDebugReleaseSigning=true
+```
+
+该开关只在签名字段全部缺省时允许 debug 签名，不会绕过不完整的正式签名配置。**此测试包不是正式发布包**，不能覆盖不同签名的已安装版本。
+
+`Quality (CI test packages only)` 工作流运行 JVM 测试、lint、R8 构建和成品检查；报告及明确标注的测试包作为 Actions 产物保存，不自动发布 Release。正式发布前还须用对应版本号和固定证书检查成品：
+
+```sh
+python3 scripts/check_apk.py app/build/outputs/apk/release/app-release.apk \
+  --application-id io.github.kangkkkkkkk.hypernavbar \
+  --version-code 3 --version-name 0.2.1 --min-sdk 31 --target-sdk 35 \
+  --expected-cert-sha256 0b656bfc9e415b6d78453bdee30db17ab64d6cdcb9a4329393f5dd7ac6639c39
+```
+
+版本参数应替换为本次拟发布版本；脚本需要 Android SDK 的 `aapt2`、`dexdump` 和 `apksigner`（可用 `--sdk-root` 指定 SDK）。不传证书参数仅代表测试包验签，不证明正式证书一致。请保持后续更新使用同一密钥，不要将签名凭据提交到仓库。
 
 </details>
 

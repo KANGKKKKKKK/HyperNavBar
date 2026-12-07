@@ -131,4 +131,8 @@
     <string name="error_backup_incomplete">Required settings are missing from the full backup</string>
     <string name="error_backup_boolean">Setting %1$s must be a boolean</string>
     <string name="error_backup_integer">Setting %1$s must be an integer in the range %2$s</string>
+    <string name="preview_blur_notice">This preview illustrates transparency, not system blur. Actual blur depends on the ROM, advanced materials and display rotation.</string>
+    <string name="preview_demo_pressed">Preview pressed</string>
+    <string name="preview_demo_home">Preview home screen</string>
+    <string name="preview_demo_reset">Reset preview</string>
 </resources>

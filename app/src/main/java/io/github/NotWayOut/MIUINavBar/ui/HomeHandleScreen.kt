@@ -17,6 +17,7 @@ import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_DISABLE_MOVE_EVENT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_NO_SPACE
+import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME
 import io.github.NotWayOut.MIUINavBar.utils.BackupUtils
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -35,6 +36,8 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
             home = HomeHandleSettings.from(prefs, HomeHandleState.HOME),
         )
     }
+    val blurRequested = remember(prefs, version) { prefs.getBoolean(KEY_HOME_HANDLE_BLUR_EFFECT, false) }
+    val forceAlphaAtHome = remember(prefs, version) { prefs.getBoolean(KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME, false) }
     val preview = remember(profiles) { HomePreviewMotion(profiles) }
 
     SettingsScaffold(
@@ -53,7 +56,8 @@ fun HomeHandleScreen(onNavigateToCustomAnim: () -> Unit, onNavigateToTools: () -
     ) {
         item(key = "framework") { FrameworkStatusCard() }
         item(key = "preview") {
-            GesturePreview(preview, enabled = masterEnabled, followsFinger = followsFinger)
+            GesturePreview(preview, enabled = masterEnabled, followsFinger = followsFinger,
+                blurRequested = blurRequested, forceAlphaAtHome = forceAlphaAtHome)
         }
         item(key = "motion") {
             SettingsGroup(stringResource(R.string.settings_motion)) {

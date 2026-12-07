@@ -131,4 +131,8 @@
     <string name="error_backup_incomplete">完整备份缺少必需的配置项</string>
     <string name="error_backup_boolean">配置项 %1$s 必须为布尔值</string>
     <string name="error_backup_integer">配置项 %1$s 必须为 %2$s 范围内的整数</string>
+    <string name="preview_blur_notice">此处仅演示透明度，不代表系统模糊效果；实际模糊取决于 ROM、高级材质与屏幕朝向。</string>
+    <string name="preview_demo_pressed">演示按下</string>
+    <string name="preview_demo_home">演示桌面</string>
+    <string name="preview_demo_reset">复位预览</string>
 </resources>

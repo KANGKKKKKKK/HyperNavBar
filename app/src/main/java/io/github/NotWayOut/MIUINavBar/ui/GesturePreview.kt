@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import io.github.NotWayOut.MIUINavBar.animation.HandleAnimationPolicy
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -58,18 +60,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** A custom-state page stays independent: drafts render immediately, without state simulation. */
 @Composable
-internal fun GesturePreview(settings: HomeHandleSettings, canDrag: Boolean = false) {
-    PreviewCard(settings, canDrag = canDrag)
+internal fun GesturePreview(settings: HomeHandleSettings, canDrag: Boolean = false, blurRequested: Boolean = false) {
+    PreviewCard(settings, canDrag = canDrag, blurRequested = blurRequested)
 }
 
 /** In-app simulation only; never sends a system gesture or writes preferences. */
 @Composable
-internal fun GesturePreview(motion: HomePreviewMotion, enabled: Boolean, followsFinger: Boolean) {
-    PreviewCard(motion.profiles.normal, canDrag = followsFinger, homeMotion = motion, enabled = enabled)
+internal fun GesturePreview(motion: HomePreviewMotion, enabled: Boolean, followsFinger: Boolean,
+                            blurRequested: Boolean = false, forceAlphaAtHome: Boolean = false) {
+    PreviewCard(motion.profiles.normal, canDrag = followsFinger, homeMotion = motion, enabled = enabled,
+        blurRequested = blurRequested && !(forceAlphaAtHome && motion.phase == HomeHandleState.HOME))
 }
 
 @Composable
@@ -78,6 +83,7 @@ private fun PreviewCard(
     canDrag: Boolean,
     homeMotion: HomePreviewMotion? = null,
     enabled: Boolean = true,
+    blurRequested: Boolean = false,
 ) {
     val home = homeMotion != null
     val colors = MiuixTheme.colorScheme
@@ -150,6 +156,10 @@ private fun PreviewCard(
                     stringResource(if (canDrag) R.string.preview_follow_on else R.string.preview_follow_off),
                     style = text.footnote1, color = colors.onSurfaceVariantSummary,
                 )
+            }
+            if (blurRequested) {
+                Text(stringResource(R.string.preview_blur_notice), style = text.footnote1,
+                    color = colors.onSurfaceVariantSummary)
             }
             if (dimensions.fallback) {
                 Text(
@@ -279,6 +289,21 @@ private fun PreviewCard(
                     }
                 }
             }
+            if (homeMotion != null) {
+                // Standard buttons provide focus, keyboard and accessibility actions. A column
+                // also remains usable with large fonts, narrow split-screen and translated labels.
+                Column(Modifier.fillMaxWidth()) {
+                    TextButton(stringResource(R.string.preview_demo_pressed),
+                        onClick = { homeMotion.demo(HomeHandleState.PRESSED, scope) },
+                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
+                    TextButton(stringResource(R.string.preview_demo_home),
+                        onClick = { homeMotion.demo(HomeHandleState.HOME, scope) },
+                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
+                    TextButton(stringResource(R.string.preview_demo_reset),
+                        onClick = { homeMotion.stop() },
+                        enabled = enabled && resumed, modifier = Modifier.fillMaxWidth())
+                }
+            }
         }
     }
 }
@@ -326,6 +351,10 @@ internal class HomePreviewMotion(val profiles: HomePreviewProfiles) {
         if (policy.cancel(epoch)) transition(policy.generation, scope)
     }
 
+    fun demo(state: HomeHandleState, scope: CoroutineScope) {
+        transition(policy.demo(state), scope)
+    }
+
     fun stop() {
         policy.cancel()
         animation?.cancel()
@@ -361,7 +390,11 @@ internal class HomePreviewMotion(val profiles: HomePreviewProfiles) {
     }
 }
 
-private val PreviewPositionEasing = CubicBezierEasing(0.39f, 1.58f, 0.44f, 1.07f)
+private val PreviewPositionEasing = CubicBezierEasing(
+    HandleAnimationPolicy.POSITION_X1, HandleAnimationPolicy.POSITION_Y1,
+    HandleAnimationPolicy.POSITION_X2, HandleAnimationPolicy.POSITION_Y2,
+)
+private val PreviewAlphaEasing = Easing(HandleAnimationPolicy::alphaFraction)
 
 internal class PreviewVisual(settings: HomeHandleSettings) {
     var alpha by mutableFloatStateOf(1f - settings.transDegree / 100f)
@@ -387,12 +420,12 @@ internal class PreviewVisual(settings: HomeHandleSettings) {
         val fromY = offsetY
         val fromDrag = dragOffset
         launch {
-            animate(alpha, 1f - settings.transDegree / 100f, animationSpec = tween(previewDuration(settings.alphaAnimDuration))) { value, _ ->
+            animate(alpha, 1f - settings.transDegree / 100f, animationSpec = tween(previewDuration(settings.alphaAnimDuration), easing = PreviewAlphaEasing)) { value, _ ->
                 alpha = value
             }
         }
         launch {
-            animate(0f, 1f, animationSpec = tween(previewDuration(settings.scaleAnimDuration))) { fraction, _ ->
+            animate(0f, 1f, animationSpec = tween(previewDuration(settings.scaleAnimDuration), easing = PreviewPositionEasing)) { fraction, _ ->
                 scaleX = fromScaleX + (settings.scaleX - fromScaleX) * fraction
                 scaleY = fromScaleY + (settings.scaleY - fromScaleY) * fraction
             }

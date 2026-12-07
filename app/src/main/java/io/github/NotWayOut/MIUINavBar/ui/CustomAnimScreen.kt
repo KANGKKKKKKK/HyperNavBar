@@ -20,6 +20,7 @@ import io.github.NotWayOut.MIUINavBar.R
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleSettings
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME
+import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 
 /** 自定义小白条动画页：每个标签保留原来对应的配置键与范围。 */
@@ -36,6 +37,10 @@ fun CustomAnimScreen(onBack: () -> Unit) {
     val prefs = rememberSharedPreferences()
     val revision = PrefsState.version.intValue
     var preview by remember(prefs, revision, state) { mutableStateOf(HomeHandleSettings.from(prefs, state)) }
+    val blurRequested = remember(prefs, revision, state) {
+        prefs.getBoolean(KEY_HOME_HANDLE_BLUR_EFFECT, false) &&
+            !(state == HomeHandleState.HOME && prefs.getBoolean(KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME, false))
+    }
     val listState = rememberLazyListState()
 
     SettingsScaffold(
@@ -60,7 +65,7 @@ fun CustomAnimScreen(onBack: () -> Unit) {
             }
         },
     ) {
-        item(key = "preview_${state.suffix}") { GesturePreview(preview, canDrag = true) }
+        item(key = "preview_${state.suffix}") { GesturePreview(preview, canDrag = true, blurRequested = blurRequested) }
         item(key = "appearance_${state.suffix}") {
             SettingsGroup(stringResource(R.string.settings_appearance)) {
                 SliderRow(

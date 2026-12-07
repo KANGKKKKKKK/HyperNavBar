@@ -32,6 +32,7 @@ object ChenInputEventDispatcher {
 
     fun init(context: Context, classLoader: ClassLoader) {
         check(Looper.myLooper() == Looper.getMainLooper()) { "Input monitor requires main looper" }
+        check(HookPolicy.supportsDisplay(context.display?.displayId)) { "Only the primary display is supported" }
         if (inited) return
         try {
             if (isAboveU) {

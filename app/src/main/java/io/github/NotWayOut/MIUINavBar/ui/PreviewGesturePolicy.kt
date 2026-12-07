@@ -1,11 +1,12 @@
 package io.github.NotWayOut.MIUINavBar.ui
 
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
+import io.github.NotWayOut.MIUINavBar.animation.HandleAnimationPolicy
 import kotlin.math.abs
 
 // Pure gesture/state/timer policy. No Android, Compose, coroutine or preference access.
 internal const val HOME_PREVIEW_HOLD_MILLIS = 650L
-internal fun previewDuration(value: Long): Int = value.coerceIn(0L, 3000L).toInt()
+internal fun previewDuration(value: Long): Int = HandleAnimationPolicy.duration(value).toInt()
 
 /**
  * The first pointer owns the whole gesture; extra fingers never inherit it. A horizontal intent
@@ -77,6 +78,13 @@ internal class PreviewGesturePolicy {
             -dy >= swipeDistance && -dy >= maxSideways * 1.5f) HomeHandleState.HOME else HomeHandleState.NORMAL
         primaryId = null
         return phase
+    }
+
+    /** Accessible demos use the same state machine, invalidating all old gesture/timer callbacks. */
+    fun demo(state: HomeHandleState): Long {
+        cancel()
+        phase = state
+        return generation
     }
 
     fun cancel(epoch: Long = generation): Boolean {

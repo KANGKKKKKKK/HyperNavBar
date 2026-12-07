@@ -1,11 +1,50 @@
 import java.util.Properties
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.TaskAction
 
 plugins {
     alias(libs.plugins.agp.app)
     alias(libs.plugins.compose.compiler)
 }
 
-// 签名字段全部缺省或为空时使用 debug 签名；仅配置部分字段时报错。
+/** Contains presence/field names only: never serialize signing passwords into task inputs. */
+abstract class ValidateReleaseSigningPolicy : DefaultTask() {
+    @get:Input
+    abstract val configuredFieldCount: Property<Int>
+
+    @get:Input
+    abstract val missingFieldNames: ListProperty<String>
+
+    @get:Input
+    abstract val allowDebugSigning: Property<Boolean>
+
+    @TaskAction
+    fun validate() {
+        val missing = missingFieldNames.get()
+        if (missing.isEmpty()) return
+        if (configuredFieldCount.get() != 0) {
+            throw GradleException(
+                "Incomplete release signing configuration; missing: ${missing.joinToString()}. " +
+                    "Debug signing cannot override a partial release configuration."
+            )
+        }
+        if (!allowDebugSigning.get()) {
+            throw GradleException(
+                "Release artifacts require complete release signing configuration. " +
+                    "For local/CI TEST artifacts only, explicitly pass -PallowDebugReleaseSigning=true. " +
+                    "Unsigned or implicit debug-signed releases are not allowed."
+            )
+        }
+        logger.warn("TEST ONLY: this release artifact uses the debug key; do not publish it as a release.")
+    }
+}
+
+// Debug, unit tests and lint do not need release credentials. Validate presence only when
+// producing a release artifact; never silently substitute a debug key or emit an unsigned APK.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -22,9 +61,30 @@ val signingValues = mapOf(
     "KEY_ALIAS" to keyAliasValue, "KEY_PASSWORD (or KEY_PWD)" to keyPasswordValue,
 )
 val hasReleaseSigning = signingValues.values.all { it != null }
-require(signingValues.values.all { it == null } || hasReleaseSigning) {
-    "Incomplete release signing configuration; missing: " +
-        signingValues.filterValues { it == null }.keys.joinToString()
+val hasAnyReleaseSigning = signingValues.values.any { it != null }
+// Only the literal opt-in "true" permits a test release. Partial credentials never fall back.
+val allowDebugReleaseSigning = providers.gradleProperty("allowDebugReleaseSigning")
+    .map { it == "true" }.orElse(false)
+val validateReleaseSigningPolicy = tasks.register<ValidateReleaseSigningPolicy>("validateReleaseSigningPolicy") {
+    group = "verification"
+    description = "Rejects unsigned/implicit debug-signed release artifacts (no credentials are logged)."
+    configuredFieldCount.set(signingValues.values.count { it != null })
+    missingFieldNames.set(signingValues.filterValues { it == null }.keys.toList())
+    allowDebugSigning.set(allowDebugReleaseSigning)
+}
+
+// Gate final APK/AAB packaging as well as public release entry points. In particular, do NOT
+// attach this to preReleaseBuild: lint and testReleaseUnitTest must work without release keys.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val suffix = variant.name.replaceFirstChar { it.uppercaseChar() }
+    val artifactTasks = setOf(
+        "assemble$suffix", "bundle$suffix", "install$suffix",
+        "package$suffix", "package${suffix}Bundle", "sign${suffix}Bundle",
+        "validateSigning$suffix",
+    )
+    tasks.configureEach {
+        if (name in artifactTasks) dependsOn(validateReleaseSigningPolicy)
+    }
 }
 
 android {
@@ -69,10 +129,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles("proguard-rules.pro")
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs["release"]
-            } else {
-                signingConfigs["debug"]
+            signingConfig = when {
+                hasReleaseSigning -> signingConfigs["release"]
+                !hasAnyReleaseSigning && allowDebugReleaseSigning.get() -> signingConfigs["debug"]
+                // Configuring an unsigned variant keeps lint/tests usable. The artifact-task
+                // guard above prevents producing it unless a signing mode was explicitly chosen.
+                else -> null
             }
         }
         debug {
@@ -106,8 +168,8 @@ android {
     }
 
     lint {
-        abortOnError = false
-        checkReleaseBuilds = false
+        abortOnError = true
+        checkReleaseBuilds = true
     }
 }
 

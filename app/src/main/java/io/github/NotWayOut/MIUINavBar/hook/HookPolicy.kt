@@ -7,13 +7,8 @@ internal object HookPolicy {
                  systemHidden: Boolean, parentsVisible: Boolean): Boolean =
         attached && shown && windowVisible && !systemHidden && parentsVisible
 
-    // External RenderNode/ViewPropertyAnimator writes can bypass public View setters.
-    // Only clear a previously observed system hide; never latch module-owned zero values.
-    fun reconcileSystemHidden(hidden: Boolean, actual: Float): Boolean =
-        hidden && !(actual > 0f)
-
-    fun duration(value: Long, doubled: Boolean = false): Long =
-        value.coerceIn(0L, 3000L) * if (doubled) 2 else 1
+    // The process owns one monitor/handle. Secondary displays must never replace either.
+    fun supportsDisplay(displayId: Int?): Boolean = displayId == 0
 
     fun useBlur(requested: Boolean, supported: Boolean, rotation: Int,
                 forceHomeAlpha: Boolean, launcherBlurActive: Boolean): Boolean =
