@@ -43,6 +43,7 @@ import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.setMiBackgroundBlur
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.setMiBackgroundBlurRadius
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.setMiViewBlurMode
 import io.github.NotWayOut.MIUINavBar.hook.MiBlurCompatUtils.setPassWindowBlurEnabledCompat
+import android.content.pm.PackageManager
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
@@ -72,6 +73,9 @@ class HomeHandleHooker(
 
     private val isAboveU = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
+    /** Lazily resolved default launcher package; never hardcoded. */
+    private var launcherPackageName: String? = null
+
     @Volatile private var settingsDirty = true
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         settingsDirty = true
@@ -92,6 +96,7 @@ class HomeHandleHooker(
     private val handleWorkToken = Any()
     private var primaryGestural = false
     private var loggedInputError = false
+    private var lastInputErrorElapsed = 0L
     // getDisplayId is a hidden InputEvent API; resolve it once, not through the SDK stub.
     private val inputDisplayMethod = runCatching { InputEvent::class.java.getMethod("getDisplayId") }.getOrNull()
 
@@ -109,6 +114,7 @@ class HomeHandleHooker(
     private var useMiBlur = false
     private data class HandleColors(val dark: Int, val light: Int, var intensity: Float)
     private val handleColors = WeakHashMap<View, HandleColors>()
+    private val tintedHandleColors = WeakHashMap<View, HandleColors>()
     private val handleIntensityCache = HandleIntensityCache()
     private var orientation = 0
     private var forceAlphaAtHome = false
@@ -208,6 +214,52 @@ class HomeHandleHooker(
         installFeature("top activity") { hookTopActivityChanged() }
         installFeature("handle colors") { hookNavigationHandle() }
         installFeature("bar transitions") { hookBarTransitions() }
+        installFeature("module disable restore") { hookModuleDisabledRestore() }
+    }
+
+    /** Restore original NavigationHandle colors when the master switch flips to disabled. */
+    private fun hookModuleDisabledRestore() {
+        // Any remote-preferences write is a candidate master-switch flip; re-reading the store
+        // after proceed() keeps the decision out of argument guessing and works across frameworks.
+        val prefsClass = prefs.javaClass
+        val writeMethods = prefsClass.methods.filter { method ->
+            method.name in setOf("putBoolean", "putInt", "putString", "putFloat", "putLong", "putStringSet")
+        }
+        if (writeMethods.isEmpty()) {
+            module.log(Log.WARN, MainHook.TAG, "Master-switch color restore unavailable: no prefs write methods")
+            return
+        }
+        for (method in writeMethods) {
+            module.hook(method).install { chain ->
+                val result = chain.proceed()
+                val key = chain.getArg(0) as? String
+                if (key == KEY_HOME_HANDLE_ANIM && readConfigBoolean(prefs, KEY_HOME_HANDLE_ANIM) == false) {
+                    val view = if (this::mHomeHandle.isInitialized) mHomeHandle else null
+                    restoreHandleColorsIfTinted(view)
+                }
+                result
+            }
+        }
+    }
+
+    /**
+     * When the user turns the handle feature off while SystemUI keeps running, any tinted
+     * mDarkColor/mLightColor we wrote would persist until the next SystemUI restart. The
+     * remote-preferences change listener restores captured original colors when the master
+     * switch flips to disabled, so the handle returns to ROM defaults immediately.
+     */
+    private fun restoreHandleColorsIfTinted(view: View?) {
+        if (view == null) return
+        val original = handleColors[view] ?: return
+        if (tintedHandleColors[view] == null) return
+        runCatching {
+            view.setIntFieldCompat("mDarkColor", original.dark)
+            view.setIntFieldCompat("mLightColor", original.light)
+            handleIntensityCache.invalidate(view)
+            findMethodCompat(view.javaClass, "setDarkIntensity", java.lang.Float.TYPE)
+                .invoke(view, original.intensity)
+        }
+        tintedHandleColors.remove(view)
     }
 
     private fun hookSystemVisibility() {
@@ -519,8 +571,11 @@ class HomeHandleHooker(
             handleMotionEvent(event)
         } catch (error: Exception) {
             drag.reset()
-            if (!loggedInputError) {
+            // Rate-limit instead of a one-shot latch: new failure kinds stay visible.
+            val now = SystemClock.elapsedRealtime()
+            if (!loggedInputError || now - lastInputErrorElapsed >= 30_000L) {
                 loggedInputError = true
+                lastInputErrorElapsed = now
                 module.log(Log.WARN, MainHook.TAG, "Home handle gesture update failed", error)
             }
         }
@@ -605,12 +660,25 @@ class HomeHandleHooker(
         }
     }
 
+    private fun currentLauncherPackage(context: Context?): String? {
+        if (launcherPackageName != null) return launcherPackageName
+        val ctx = context ?: mContext ?: return null
+        launcherPackageName = runCatching {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            ctx.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName
+                ?.takeIf { it != "com.android.systemui" && "android" != it }
+        }.getOrNull()
+        return launcherPackageName
+    }
+
     private fun onUserPresent() {
         if (topActivityObserver == null) return
 
         val currentTopActivity = topActivityObserver!!.getObjectFieldCompat("mTopActivity") as? ComponentName
 
-        mIsInHome = currentTopActivity?.packageName == "com.miui.home"
+        mIsInHome = currentTopActivity?.packageName != null &&
+            currentTopActivity.packageName == currentLauncherPackage(null)
         animateStateWhenIdle(if (mIsInHome) HomeHandleState.HOME else HomeHandleState.NORMAL)
     }
 
@@ -802,13 +870,19 @@ class HomeHandleHooker(
                 if (mLastInSmallWindow != inSmallWindow || mLastTopActivity != currentTopActivity) {
                     mLastInSmallWindow = inSmallWindow
                     mLastTopActivity = currentTopActivity
-                    mIsInHome = currentTopActivity?.packageName == "com.miui.home"
-                    animateStateWhenIdle(if (mIsInHome) HomeHandleState.HOME else HomeHandleState.NORMAL)
                     val context = observer.getObjectFieldCompat("mContext") as? Context
-                    context?.sendBroadcast(Intent("chen.action.top_activity.switched").apply {
-                        `package` = "com.miui.home"
-                        putExtra("isEnteredHome", mIsInHome)
-                    })
+                    val launcher = currentLauncherPackage(context)
+                    mIsInHome = currentTopActivity?.packageName != null &&
+                        currentTopActivity.packageName == launcher
+                    animateStateWhenIdle(if (mIsInHome) HomeHandleState.HOME else HomeHandleState.NORMAL)
+                    // Legacy launcher interoperability broadcast: targeted only when the actual
+                    // launcher is identified, so unknown or non-MIUI launchers receive nothing.
+                    if (launcher != null) {
+                        context?.sendBroadcast(Intent("chen.action.top_activity.switched").apply {
+                            `package` = launcher
+                            putExtra("isEnteredHome", mIsInHome)
+                        })
+                    }
                 }
             }
             result
@@ -834,8 +908,19 @@ class HomeHandleHooker(
 
     private fun applyHandleColors(view: View, colors: HandleColors) {
         fun tint(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
-        view.setIntFieldCompat("mDarkColor", tint(colors.dark, if (effectiveBlur) 0x55 else 0xee))
-        view.setIntFieldCompat("mLightColor", tint(colors.light, if (effectiveBlur) 0x77 else 0xdd))
+        val dark = tint(colors.dark, if (effectiveBlur) 0x55 else 0xee)
+        val light = tint(colors.light, if (effectiveBlur) 0x77 else 0xdd)
+        view.setIntFieldCompat("mDarkColor", dark)
+        view.setIntFieldCompat("mLightColor", light)
+        tintedHandleColors[view] = colors.copy(intensity = colors.intensity)
+    }
+
+    private fun restoreHandleColors(view: View) {
+        val original = handleColors[view] ?: return
+        view.setIntFieldCompat("mDarkColor", original.dark)
+        view.setIntFieldCompat("mLightColor", original.light)
+        handleIntensityCache.invalidate(view)
+        tintedHandleColors.remove(view)
     }
 
     private fun refreshHandleColors() {
@@ -889,9 +974,12 @@ class HomeHandleHooker(
             addAction("chen.action.home.blur.state.switched")
         }
         safely {
-            // Both actions originate in a different UID (settings app / launcher).
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                // Both actions are untrusted triggers only: values always come from the
+                // framework store, so a not-exported receiver still works when the settings
+                // app or launcher targets the module package explicitly. Random apps can
+                // no longer spray these actions system-wide.
+                context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else context.registerReceiver(receiver, filter)
             receiverRegistered = true
         }
