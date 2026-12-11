@@ -33,6 +33,7 @@ import io.github.NotWayOut.MIUINavBar.MainHook
 import io.github.NotWayOut.MIUINavBar.config.ACTION_CONFIG_CHANGED
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleSettings
 import io.github.NotWayOut.MIUINavBar.config.HomeHandleState
+import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_ANIM
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_BLUR_EFFECT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_DISABLE_MOVE_EVENT
 import io.github.NotWayOut.MIUINavBar.config.KEY_HOME_HANDLE_FORCE_ALPHA_AT_HOME
