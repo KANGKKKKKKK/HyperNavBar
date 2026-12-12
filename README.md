@@ -57,7 +57,7 @@ HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注�
 - **辅助操作**：首页提供「演示按下／演示桌面／复位预览」按钮，支持键盘和无障碍操作。启用模糊时会注明预览仅演示透明度，不模拟 ROM 的真实模糊材质。
 - **模块管理**：备份与恢复配置、隐藏桌面图标、重启系统界面，以及查看项目信息。
 
-**切换总开关或沉浸式手势栏后，请重启系统界面。** 框架未连接时，设置仅供查看，不能保存、备份或恢复；本地旧值不会自动覆盖框架配置。
+关闭总开关会实时恢复已由模块染色的小白条颜色，后续颜色刷新不再重新染色；这不等于完整卸载所有 Hook。**初次启用总开关、完整停用增强或切换沉浸式手势栏后，仍请重启系统界面。** 框架未连接时，设置仅供查看，不能保存、备份或恢复；本地旧值不会自动覆盖框架配置。
 
 ### 备份与迁移
 
@@ -75,6 +75,8 @@ HyperNavBar 是面向 MIUI / HyperOS 全面屏手势的 LSPosed 模块，专注�
 </details>
 
 ## 兼容说明
+
+桌面状态按当前默认 HOME 应用识别，并在顶层活动或解锁通知时重新解析；识别第三方桌面不表示该桌面实现旧版模糊互通协议。跨应用配置广播只触发读取框架存储，旧桌面模糊广播仅是未认证的视觉提示。
 
 | 项目 | 要求与说明 |
 | --- | --- |
@@ -137,7 +139,7 @@ sh ./gradlew :app:assembleRelease -PallowDebugReleaseSigning=true
 ```sh
 python3 scripts/check_apk.py app/build/outputs/apk/release/app-release.apk \
   --application-id io.github.kangkkkkkkk.hypernavbar \
-  --version-code 5 --version-name 0.2.3 --min-sdk 31 --target-sdk 35 \
+  --version-code 6 --version-name 0.2.4 --min-sdk 31 --target-sdk 35 \
   --expected-cert-sha256 0b656bfc9e415b6d78453bdee30db17ab64d6cdcb9a4329393f5dd7ac6639c39
 ```
 
